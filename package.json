@@ -1,0 +1,40 @@
+{
+  "name": "webscout",
+  "version": "0.1.0",
+  "description": "Local CLI that audits a site you own: screenshots, SEO, security headers, soft-404s.",
+  "type": "module",
+  "bin": {
+    "webscout": "./bin/webscout.mjs"
+  },
+  "scripts": {
+    "webscout": "node ./bin/webscout.mjs",
+    "test": "node --test test/unit/*.test.mjs test/e2e/*.test.mjs",
+    "test:unit": "node --test test/unit/*.test.mjs",
+    "test:e2e": "node --test test/e2e/*.test.mjs",
+    "postinstall": "npx playwright install chromium"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "playwright",
+    "cli",
+    "seo",
+    "website-audit",
+    "screenshots",
+    "local-first"
+  ],
+  "author": "MOHAbdelkarim",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mohabdelkarim/WebScout.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mohabdelkarim/WebScout/issues"
+  },
+  "homepage": "https://github.com/mohabdelkarim/WebScout#readme",
+  "dependencies": {
+    "playwright": "^1.65.2"
+  }
+}
