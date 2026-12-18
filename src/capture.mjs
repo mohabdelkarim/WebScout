@@ -1,0 +1,95 @@
+import fs from 'fs';
+import path from 'path';
+import { clearPageChrome } from './dismiss.mjs';
+import { scrollAndUnlazy } from './unlazy.mjs';
+import { detectChallenge } from './challenges.mjs';
+
+/**
+ * @param {import('playwright').Page} page
+ * @param {string} url
+ * @param {{ outDir: string, name: string, mobile?: boolean }} opts
+ */
+export async function capturePage(page, url, opts) {
+  const pagesDir = path.join(opts.outDir, 'pages');
+  fs.mkdirSync(pagesDir, { recursive: true });
+
+  const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  const status = response ? response.status() : 0;
+  const headers = response ? response.headers() : {};
+  await page.waitForTimeout(800);
+
+  const challenge = await detectChallenge(page, { requestedUrl: url, status });
+  if (challenge) {
+    const evidence = path.join(pagesDir, `${opts.name}_challenge.png`);
+    await page.screenshot({ path: evidence, fullPage: false, type: 'png' });
+    return {
+      name: opts.name,
+      url,
+      finalUrl: page.url(),
+      status,
+      headers,
+      title: await page.title(),
+      h1: '',
+      height: 0,
+      bodyText: '',
+      hasViewportMeta: false,
+      blocked: challenge,
+      files: [path.basename(evidence)],
+    };
+  }
+
+  await clearPageChrome(page);
+  await scrollAndUnlazy(page);
+
+  try {
+    await page.waitForLoadState('networkidle', { timeout: 5000 });
+  } catch {
+    // slow SPAs are fine
+  }
+
+  const meta = await page.evaluate(() => ({
+    title: document.title || '',
+    h1: document.querySelector('h1')?.textContent?.trim() || '',
+    scrollHeight: Math.max(
+      document.documentElement?.scrollHeight || 0,
+      document.body?.scrollHeight || 0,
+    ),
+    bodyText: (document.body?.innerText || '').slice(0, 500),
+    hasViewportMeta: Boolean(document.querySelector('meta[name="viewport"]')),
+  }));
+
+  const fullPath = path.join(pagesDir, `${opts.name}_full.png`);
+  const viewportPath = path.join(pagesDir, `${opts.name}_viewport.png`);
+  await page.screenshot({ path: fullPath, fullPage: true, type: 'png' });
+  await page.screenshot({ path: viewportPath, fullPage: false, type: 'png' });
+
+  /** @type {string[]} */
+  const files = [path.basename(fullPath), path.basename(viewportPath)];
+
+  if (opts.mobile) {
+    const mobilePath = path.join(pagesDir, `${opts.name}_mobile.png`);
+    const mobile = await page.context().newPage();
+    await mobile.setViewportSize({ width: 390, height: 844 });
+    await mobile.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
+    await mobile.waitForTimeout(600);
+    await clearPageChrome(mobile);
+    await scrollAndUnlazy(mobile);
+    await mobile.screenshot({ path: mobilePath, fullPage: false, type: 'png' });
+    await mobile.close();
+    files.push(path.basename(mobilePath));
+  }
+
+  return {
+    name: opts.name,
+    url,
+    finalUrl: page.url(),
+    status,
+    headers,
+    title: meta.title,
+    h1: meta.h1,
+    height: meta.scrollHeight,
+    bodyText: meta.bodyText,
+    hasViewportMeta: meta.hasViewportMeta,
+    files,
+  };
+}
