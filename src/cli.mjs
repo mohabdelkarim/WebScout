@@ -25,6 +25,11 @@ Smart crawl (default on when multi-page):
   --no-smart           FIFO order instead
   --no-sitemap         Do not seed from sitemap.xml
 
+Resume (long crawls):
+  Re-run with the same --out to continue after an interrupt (auto when index.json exists).
+  --fresh              Delete prior pages and reports in --out, then crawl from scratch
+  --resume             Same as auto-resume (useful if you want it explicit)
+
 Other:
   --out <dir>          Output folder (default: ./reports/<host>)
   --mobile             Also capture a mobile viewport

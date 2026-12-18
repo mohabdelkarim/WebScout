@@ -13,7 +13,7 @@ export async function capturePage(page, url, opts) {
   const pagesDir = path.join(opts.outDir, 'pages');
   fs.mkdirSync(pagesDir, { recursive: true });
   const fast = Boolean(opts.fast);
-  const navTimeout = fast ? 45000 : 90000;
+  const navTimeout = fast ? 30000 : 90000;
 
   const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: navTimeout });
   const status = response ? response.status() : 0;

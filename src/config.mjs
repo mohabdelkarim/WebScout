@@ -16,6 +16,8 @@ const ALL_PAGES_CAP = 200;
  * @property {boolean} useSitemap
  * @property {string[]} include
  * @property {boolean} fast
+ * @property {boolean} fresh
+ * @property {boolean} resume
  */
 
 /**
@@ -49,6 +51,8 @@ export function parseArgs(argv) {
     useSitemap: false,
     include: [],
     fast: false,
+    fresh: false,
+    resume: false,
   };
 
   for (let i = 1; i < argv.length; i += 1) {
@@ -107,6 +111,10 @@ export function parseArgs(argv) {
       if (!Number.isFinite(config.delayMs) || config.delayMs < 0) {
         throw new Error('--delay-ms must be >= 0');
       }
+    } else if (a === '--fresh') {
+      config.fresh = true;
+    } else if (a === '--resume') {
+      config.resume = true;
     } else {
       throw new Error(`Unknown option: ${a}`);
     }

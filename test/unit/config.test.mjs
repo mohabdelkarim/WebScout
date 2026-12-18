@@ -50,6 +50,12 @@ test('parseArgs --all caps at 200 and enables fast', () => {
   assert.equal(c.delayMs, 0);
 });
 
+test('parseArgs --fresh and --resume flags', () => {
+  const c = parseArgs(['https://example.com', '--fresh', '--resume']);
+  assert.equal(c.fresh, true);
+  assert.equal(c.resume, true);
+});
+
 test('parseArgs --include expands relative paths', () => {
   const c = parseArgs([
     'https://example.com',

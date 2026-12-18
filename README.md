@@ -50,6 +50,10 @@ Remote URLs need `--i-own-this`. That flag is your confirmation, not a legal wai
 | `--mobile` | Extra mobile viewport shot |
 | `--ignore-robots` | Skip robots.txt Disallow (prints a warning) |
 | `--delay-ms <n>` | Pause between pages |
+| `--fresh` | Wipe `--out` and start over |
+| `--resume` | Continue a partial crawl (default when `index.json` exists in `--out`) |
+
+Long `--all` runs write `index.json` and partial reports after each page. If a run stops early, run the same command again with the same `--out` folder to pick up where it left off.
 
 ### Exit codes
 

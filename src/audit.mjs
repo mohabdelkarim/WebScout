@@ -2,7 +2,13 @@ import fs from 'fs';
 import path from 'path';
 import { chromium } from 'playwright';
 import { capturePage } from './capture.mjs';
-import { collectLinks, createCrawlQueue, delay, fetchSitemapSeeds } from './crawl.mjs';
+import {
+  collectLinks,
+  createCrawlQueue,
+  delay,
+  fetchSitemapSeeds,
+  normalizeSameOrigin,
+} from './crawl.mjs';
 import { assertConsent, fetchRobots, isPathDisallowed, webscoutUserAgent } from './robots.mjs';
 import { checkSeo, checkDuplicateTitles } from './checks/seo.mjs';
 import { checkSecurityHeaders } from './checks/headers.mjs';
@@ -10,6 +16,36 @@ import { checkSoft404 } from './checks/soft_404.mjs';
 import { checkUx } from './checks/ux.mjs';
 import { attachConsoleNetwork } from './checks/console_network.mjs';
 import { writeReports, exitCodeFor } from './report.mjs';
+import {
+  buildCompletedUrlSet,
+  hasCheckpoint,
+  loadCheckpoint,
+  nextPageSerial,
+  shouldSkipUrl,
+  wipeOutDirForFresh,
+} from './resume.mjs';
+
+/**
+ * @param {object} state
+ * @param {import('./config.mjs').AuditConfig} config
+ * @param {object} robots
+ */
+function persistCheckpoint(state, config, robots) {
+  const result = {
+    url: config.url,
+    startedAt: state.startedAt,
+    outDir: config.outDir,
+    robots: {
+      ignored: config.ignoreRobots,
+      disallows: robots.disallows,
+      crawlDelay: robots.crawlDelay,
+      error: robots.error || null,
+    },
+    pages: state.pages,
+    findings: state.findings,
+  };
+  writeReports(result, config.outDir, { incomplete: true });
+}
 
 /**
  * @param {import('./config.mjs').AuditConfig} config
@@ -17,6 +53,27 @@ import { writeReports, exitCodeFor } from './report.mjs';
  */
 export async function runAudit(config) {
   assertConsent(config);
+
+  const origin = new URL(config.url).origin;
+  const checkpointPresent = hasCheckpoint(config.outDir);
+
+  if (config.fresh && checkpointPresent) {
+    wipeOutDirForFresh(config.outDir);
+    console.log(`--fresh: cleared previous output in ${config.outDir}`);
+  }
+
+  const resuming = !config.fresh && checkpointPresent;
+  if (resuming) {
+    const captured = buildCompletedUrlSet(
+      loadCheckpoint(config.outDir, origin)?.pages || [],
+      origin,
+    ).size;
+    console.log(
+      `Resuming prior crawl in ${config.outDir} (${captured} page(s) already captured). Same --out continues; use --fresh to wipe.`,
+    );
+  } else if (config.resume && !checkpointPresent) {
+    console.log('No prior index.json in --out; starting a new crawl.');
+  }
 
   fs.mkdirSync(path.join(config.outDir, 'pages'), { recursive: true });
 
@@ -53,12 +110,21 @@ export async function runAudit(config) {
       : 'single page (pass --pages N or --all to capture more)',
   );
 
-  /** @type {any[]} */
-  const pages = [];
-  /** @type {any[]} */
-  const findings = [];
-  let hadBlock = false;
-  let headersChecked = false;
+  const loaded = resuming ? loadCheckpoint(config.outDir, origin) : null;
+
+  const state = {
+    startedAt: loaded?.startedAt || new Date().toISOString(),
+    pages: loaded ? [...loaded.pages] : [],
+    findings: loaded ? [...loaded.findings] : [],
+  };
+
+  const completedUrls = buildCompletedUrlSet(state.pages, origin);
+  let pageSerial = nextPageSerial(state.pages);
+
+  let hadBlock = state.pages.some((p) => p.blocked || p.error);
+  let headersChecked =
+    state.findings.some((f) => String(f.id || '').startsWith('sec_')) ||
+    state.pages.some((p) => p.headers && Object.keys(p.headers).length);
 
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({
@@ -68,93 +134,116 @@ export async function runAudit(config) {
   });
   const page = await context.newPage();
 
-  let i = 0;
-  while (true) {
-    const url = queue.next();
-    if (!url) break;
-    if (pages.length >= queue.maxPages) break;
+  try {
+    while (true) {
+      const url = queue.next();
+      if (!url) break;
+      if (state.pages.length >= queue.maxPages) break;
 
-    if (!config.ignoreRobots) {
-      const pathname = new URL(url).pathname;
-      if (isPathDisallowed(pathname, robots.disallows)) {
-        console.log(`skip (robots): ${url}`);
+      if (shouldSkipUrl(url, completedUrls, origin)) {
+        console.log(`skip (done): ${url}`);
         continue;
       }
-    }
 
-    i += 1;
-    const name = `${String(i).padStart(2, '0')}_${queue.slugify(url)}`;
-    process.stdout.write(`[${pages.length + 1}/${queue.maxPages}] ${name} ... `);
-
-    const net = attachConsoleNetwork(page);
-
-    try {
-      const captured = await capturePage(page, url, {
-        outDir: config.outDir,
-        name,
-        mobile: config.mobile,
-        fast: config.fast,
-      });
-
-      if (!headersChecked && captured.headers) {
-        headersChecked = true;
-        findings.push(
-          ...checkSecurityHeaders(captured.headers, url).map((f) => ({ ...f, url })),
-        );
+      if (!config.ignoreRobots) {
+        const pathname = new URL(url).pathname;
+        if (isPathDisallowed(pathname, robots.disallows)) {
+          console.log(`skip (robots): ${url}`);
+          continue;
+        }
       }
 
-      if (captured.blocked) {
+      const name = `${String(pageSerial).padStart(2, '0')}_${queue.slugify(url)}`;
+      pageSerial += 1;
+      process.stdout.write(`[${state.pages.length + 1}/${queue.maxPages}] ${name} ... `);
+
+      let net;
+      try {
+        net = attachConsoleNetwork(page);
+      } catch (err) {
+        console.log(`FAIL (setup): ${err.message || err}`);
         hadBlock = true;
-        pages.push(captured);
-        findings.push({
-          id: captured.blocked.kind,
+        continue;
+      }
+
+      try {
+        const captured = await capturePage(page, url, {
+          outDir: config.outDir,
+          name,
+          mobile: config.mobile,
+          fast: config.fast,
+        });
+
+        if (!headersChecked && captured.headers) {
+          headersChecked = true;
+          state.findings.push(
+            ...checkSecurityHeaders(captured.headers, url).map((f) => ({ ...f, url })),
+          );
+        }
+
+        if (captured.blocked) {
+          hadBlock = true;
+          state.pages.push(captured);
+          state.findings.push({
+            id: captured.blocked.kind,
+            severity: 'P0',
+            message: captured.blocked.reason,
+            url,
+          });
+          console.log(`blocked (${captured.blocked.kind})`);
+          const norm = normalizeSameOrigin(url, origin);
+          if (norm) completedUrls.add(norm);
+          persistCheckpoint(state, config, robots);
+          if (delayMs) await delay(delayMs);
+          continue;
+        }
+
+        const html = await page.content();
+        const pageFindings = [
+          ...checkSeo({ title: captured.title, html, url, h1: captured.h1 }),
+          ...checkSoft404(captured),
+          ...checkUx({ hasViewportMeta: captured.hasViewportMeta, html }),
+          ...net.flush(),
+        ].map((f) => ({ ...f, url }));
+
+        state.findings.push(...pageFindings);
+        state.pages.push({ ...captured, findings: pageFindings });
+        console.log(`ok (${pageFindings.length} findings)`);
+
+        const norm = normalizeSameOrigin(url, origin);
+        if (norm) completedUrls.add(norm);
+
+        if (config.crawl) {
+          const links = await collectLinks(page, queue.origin);
+          queue.enqueueLinks(links);
+        }
+
+        persistCheckpoint(state, config, robots);
+      } catch (err) {
+        hadBlock = true;
+        state.pages.push({ name, url, error: String(err.message || err) });
+        state.findings.push({
+          id: 'page_error',
           severity: 'P0',
-          message: captured.blocked.reason,
+          message: String(err.message || err),
           url,
         });
-        console.log(`blocked (${captured.blocked.kind})`);
-        if (delayMs) await delay(delayMs);
-        continue;
+        console.log(`FAIL: ${err.message || err}`);
+        persistCheckpoint(state, config, robots);
       }
 
-      const html = await page.content();
-      const pageFindings = [
-        ...checkSeo({ title: captured.title, html, url, h1: captured.h1 }),
-        ...checkSoft404(captured),
-        ...checkUx({ hasViewportMeta: captured.hasViewportMeta, html }),
-        ...net.flush(),
-      ].map((f) => ({ ...f, url }));
-
-      findings.push(...pageFindings);
-      pages.push({ ...captured, findings: pageFindings });
-      console.log(`ok (${pageFindings.length} findings)`);
-
-      if (config.crawl) {
-        const links = await collectLinks(page, queue.origin);
-        queue.enqueueLinks(links);
-      }
-    } catch (err) {
-      hadBlock = true;
-      pages.push({ name, url, error: String(err.message || err) });
-      findings.push({
-        id: 'page_error',
-        severity: 'P0',
-        message: String(err.message || err),
-        url,
-      });
-      console.log(`FAIL: ${err.message || err}`);
+      if (delayMs) await delay(delayMs);
     }
-
-    if (delayMs) await delay(delayMs);
+  } finally {
+    await browser.close().catch(() => {});
   }
 
-  await browser.close();
-
-  findings.push(...checkDuplicateTitles(pages));
+  state.findings = state.findings.filter((f) => f.id !== 'seo_title_duplicate');
+  state.findings.push(...checkDuplicateTitles(state.pages));
 
   const result = {
     url: config.url,
-    startedAt: new Date().toISOString(),
+    startedAt: state.startedAt,
     outDir: config.outDir,
     robots: {
       ignored: config.ignoreRobots,
@@ -162,11 +251,11 @@ export async function runAudit(config) {
       crawlDelay: robots.crawlDelay,
       error: robots.error || null,
     },
-    pages,
-    findings,
+    pages: state.pages,
+    findings: state.findings,
   };
 
   const paths = writeReports(result, config.outDir);
   console.log(`\nWrote ${paths.mdPath}`);
-  return exitCodeFor(findings, hadBlock);
+  return exitCodeFor(state.findings, hadBlock);
 }

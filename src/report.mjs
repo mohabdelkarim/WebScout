@@ -5,15 +5,19 @@ import path from 'path';
  * @param {object} result
  * @param {string} outDir
  */
-export function writeReports(result, outDir) {
+export function writeReports(result, outDir, opts = {}) {
   fs.mkdirSync(outDir, { recursive: true });
   const jsonPath = path.join(outDir, 'report.json');
   const mdPath = path.join(outDir, 'report.md');
   const indexPath = path.join(outDir, 'index.json');
 
-  fs.writeFileSync(jsonPath, JSON.stringify(result, null, 2), 'utf8');
-  fs.writeFileSync(indexPath, JSON.stringify(result.pages || [], null, 2), 'utf8');
-  fs.writeFileSync(mdPath, renderMarkdown(result), 'utf8');
+  const payload = { ...result };
+  if (opts.incomplete) payload.incomplete = true;
+  else if ('incomplete' in payload) delete payload.incomplete;
+
+  fs.writeFileSync(jsonPath, JSON.stringify(payload, null, 2), 'utf8');
+  fs.writeFileSync(indexPath, JSON.stringify(payload.pages || [], null, 2), 'utf8');
+  fs.writeFileSync(mdPath, renderMarkdown(payload), 'utf8');
 
   return { jsonPath, mdPath, indexPath };
 }
@@ -33,6 +37,12 @@ export function renderMarkdown(result) {
   lines.push(`Target: ${result.url}`);
   lines.push(`Date: ${result.startedAt}`);
   lines.push(`Pages checked: ${(result.pages || []).length}`);
+  if (result.incomplete) {
+    lines.push('');
+    lines.push(
+      '_Run in progress or interrupted. Re-run with the same `--out` to resume (or `--fresh` to start over)._',
+    );
+  }
   lines.push('');
   lines.push('## Executive summary');
   lines.push('');
