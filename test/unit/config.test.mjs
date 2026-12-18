@@ -42,10 +42,12 @@ test('parseArgs --pages enables crawl and sitemap', () => {
   assert.equal(c.smart, true);
 });
 
-test('parseArgs --all caps at 200', () => {
+test('parseArgs --all caps at 200 and enables fast', () => {
   const c = parseArgs(['https://example.com', '--all']);
   assert.equal(c.crawl, true);
   assert.equal(c.maxPages, 200);
+  assert.equal(c.fast, true);
+  assert.equal(c.delayMs, 0);
 });
 
 test('parseArgs --include expands relative paths', () => {

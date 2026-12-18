@@ -15,6 +15,7 @@ const ALL_PAGES_CAP = 200;
  * @property {boolean} smart
  * @property {boolean} useSitemap
  * @property {string[]} include
+ * @property {boolean} fast
  */
 
 /**
@@ -47,6 +48,7 @@ export function parseArgs(argv) {
     smart: true,
     useSitemap: false,
     include: [],
+    fast: false,
   };
 
   for (let i = 1; i < argv.length; i += 1) {
@@ -58,6 +60,11 @@ export function parseArgs(argv) {
       config.crawl = true;
       config.useSitemap = true;
       config.maxPages = ALL_PAGES_CAP;
+      config.fast = true;
+      if (config.delayMs === 500) config.delayMs = 0;
+    } else if (a === '--fast') {
+      config.fast = true;
+      if (config.delayMs === 500) config.delayMs = 0;
     } else if (a === '--pages') {
       const n = Number(argv[++i]);
       if (!Number.isFinite(n) || n < 1) throw new Error('--pages must be a positive number');

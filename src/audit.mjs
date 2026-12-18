@@ -93,6 +93,7 @@ export async function runAudit(config) {
         outDir: config.outDir,
         name,
         mobile: config.mobile,
+        fast: config.fast,
       });
 
       if (!headersChecked && captured.headers) {

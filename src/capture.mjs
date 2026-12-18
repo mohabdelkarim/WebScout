@@ -1,22 +1,24 @@
 import fs from 'fs';
 import path from 'path';
 import { clearPageChrome } from './dismiss.mjs';
-import { scrollAndUnlazy } from './unlazy.mjs';
+import { scrollAndUnlazy, unlazy } from './unlazy.mjs';
 import { detectChallenge } from './challenges.mjs';
 
 /**
  * @param {import('playwright').Page} page
  * @param {string} url
- * @param {{ outDir: string, name: string, mobile?: boolean }} opts
+ * @param {{ outDir: string, name: string, mobile?: boolean, fast?: boolean }} opts
  */
 export async function capturePage(page, url, opts) {
   const pagesDir = path.join(opts.outDir, 'pages');
   fs.mkdirSync(pagesDir, { recursive: true });
+  const fast = Boolean(opts.fast);
+  const navTimeout = fast ? 45000 : 90000;
 
-  const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: navTimeout });
   const status = response ? response.status() : 0;
   const headers = response ? response.headers() : {};
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(fast ? 250 : 800);
 
   const challenge = await detectChallenge(page, { requestedUrl: url, status });
   if (challenge) {
@@ -39,12 +41,15 @@ export async function capturePage(page, url, opts) {
   }
 
   await clearPageChrome(page);
-  await scrollAndUnlazy(page);
-
-  try {
-    await page.waitForLoadState('networkidle', { timeout: 5000 });
-  } catch {
-    // slow SPAs are fine
+  if (fast) {
+    await unlazy(page);
+  } else {
+    await scrollAndUnlazy(page);
+    try {
+      await page.waitForLoadState('networkidle', { timeout: 5000 });
+    } catch {
+      // slow SPAs are fine
+    }
   }
 
   const meta = await page.evaluate(() => ({
@@ -58,20 +63,24 @@ export async function capturePage(page, url, opts) {
     hasViewportMeta: Boolean(document.querySelector('meta[name="viewport"]')),
   }));
 
-  const fullPath = path.join(pagesDir, `${opts.name}_full.png`);
-  const viewportPath = path.join(pagesDir, `${opts.name}_viewport.png`);
-  await page.screenshot({ path: fullPath, fullPage: true, type: 'png' });
-  await page.screenshot({ path: viewportPath, fullPage: false, type: 'png' });
-
   /** @type {string[]} */
-  const files = [path.basename(fullPath), path.basename(viewportPath)];
+  const files = [];
+  const viewportPath = path.join(pagesDir, `${opts.name}_viewport.png`);
+  await page.screenshot({ path: viewportPath, fullPage: false, type: 'png' });
+  files.push(path.basename(viewportPath));
 
-  if (opts.mobile) {
+  if (!fast) {
+    const fullPath = path.join(pagesDir, `${opts.name}_full.png`);
+    await page.screenshot({ path: fullPath, fullPage: true, type: 'png' });
+    files.push(path.basename(fullPath));
+  }
+
+  if (opts.mobile && !fast) {
     const mobilePath = path.join(pagesDir, `${opts.name}_mobile.png`);
     const mobile = await page.context().newPage();
     await mobile.setViewportSize({ width: 390, height: 844 });
-    await mobile.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
-    await mobile.waitForTimeout(600);
+    await mobile.goto(url, { waitUntil: 'domcontentloaded', timeout: navTimeout });
+    await mobile.waitForTimeout(400);
     await clearPageChrome(mobile);
     await scrollAndUnlazy(mobile);
     await mobile.screenshot({ path: mobilePath, fullPage: false, type: 'png' });
