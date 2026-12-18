@@ -1,0 +1,17 @@
+node_modules/
+reports/
+screenshots/
+out/
+dist/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+playwright-report/
+test-results/
+coverage/
+.webscout/
+*.png
+!examples/**/*.png
+!test/fixtures/**/*
