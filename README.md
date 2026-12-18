@@ -24,17 +24,29 @@ npm link
 ```bash
 node bin/webscout.mjs doctor
 node bin/webscout.mjs audit http://127.0.0.1:4173/
-node bin/webscout.mjs audit https://yoursite.com --i-own-this --crawl --max-pages 30 --out ./reports/yoursite
+node bin/webscout.mjs audit https://yoursite.com --i-own-this --pages 20 --out ./reports/yoursite
+node bin/webscout.mjs audit https://yoursite.com --i-own-this --all
 ```
 
 Remote URLs need `--i-own-this`. That flag is your confirmation, not a legal waiver.
+
+### How many pages
+
+| Flag | Meaning |
+|------|---------|
+| (default) | Only the URL you pass |
+| `--pages 20` | Up to 20 pages (smart crawl + sitemap seeds) |
+| `--all` | As many as practical (cap 200) |
+| `--include /about,/contact` | Force extra seeds |
+| `--no-smart` | Disable priority ordering |
+| `--no-sitemap` | Do not read sitemap.xml |
 
 ### Useful flags
 
 | Flag | Meaning |
 |------|---------|
-| `--crawl` | Follow same-origin links |
-| `--max-pages <n>` | Crawl cap (default 25) |
+| `--crawl` | Multi-page mode (default cap 25) |
+| `--max-pages <n>` | Crawl cap (implies crawl when n > 1) |
 | `--mobile` | Extra mobile viewport shot |
 | `--ignore-robots` | Skip robots.txt Disallow (prints a warning) |
 | `--delay-ms <n>` | Pause between pages |

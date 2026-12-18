@@ -9,15 +9,32 @@ Usage:
   webscout doctor
   webscout audit <url> [options]
 
-Options:
+How many pages:
+  (default)            Only the URL you pass
+  --pages <n>          Capture up to N pages (smart crawl + sitemap)
+  --all                Capture as many as practical (cap 200)
+  --crawl              Same as enabling multi-page (uses --max-pages, default 25)
+  --max-pages <n>      Alias used with --crawl (also implies crawl when n > 1)
+  --include <urls>     Extra seeds (comma-separated paths or URLs)
+
+Smart crawl (default on when multi-page):
+  Prefer nav / important paths, skip junk files, score deep/query URLs lower.
+  --no-smart           FIFO order instead
+  --no-sitemap         Do not seed from sitemap.xml
+
+Other:
   --out <dir>          Output folder (default: ./reports/<host>)
-  --crawl              Follow same-origin links
-  --max-pages <n>      Crawl limit (default: 25)
   --mobile             Also capture a mobile viewport
   --i-own-this         Confirm you may audit this URL
   --ignore-robots      Ignore robots.txt Disallow (prints a warning)
   --delay-ms <n>       Pause between pages (default: 500)
   --help, -h           Show this help
+
+Examples:
+  webscout audit https://yoursite.com --i-own-this --pages 20
+  webscout audit https://yoursite.com --i-own-this --all
+  webscout audit https://yoursite.com --i-own-this --pages 10 --include /about,/contact
+  webscout audit http://localhost:8080/ --pages 15
 
 Exit codes:
   0  ok / only low findings

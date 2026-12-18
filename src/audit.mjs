@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { chromium } from 'playwright';
 import { capturePage } from './capture.mjs';
-import { collectLinks, createCrawlQueue, delay } from './crawl.mjs';
+import { collectLinks, createCrawlQueue, delay, fetchSitemapSeeds } from './crawl.mjs';
 import { assertConsent, fetchRobots, isPathDisallowed, webscoutUserAgent } from './robots.mjs';
 import { checkSeo, checkDuplicateTitles } from './checks/seo.mjs';
 import { checkSecurityHeaders } from './checks/headers.mjs';
@@ -30,9 +30,28 @@ export async function runAudit(config) {
     delayMs = Math.max(delayMs, robots.crawlDelay * 1000);
   }
 
+  /** @type {string[]} */
+  const seeds = [...(config.include || [])];
+  if (config.crawl && config.useSitemap) {
+    process.stdout.write('sitemap ... ');
+    const fromSm = await fetchSitemapSeeds(config.url, {
+      headers: { 'user-agent': webscoutUserAgent() },
+    });
+    seeds.push(...fromSm.slice(0, config.maxPages * 2));
+    console.log(fromSm.length ? `${fromSm.length} urls` : 'none');
+  }
+
   const queue = createCrawlQueue(config.url, {
     maxPages: config.crawl ? config.maxPages : 1,
+    seeds,
+    smart: config.smart,
   });
+
+  console.log(
+    config.crawl
+      ? `crawl up to ${queue.maxPages} pages (smart=${config.smart !== false ? 'on' : 'off'})`
+      : 'single page (pass --pages N or --all to capture more)',
+  );
 
   /** @type {any[]} */
   const pages = [];
@@ -65,7 +84,7 @@ export async function runAudit(config) {
 
     i += 1;
     const name = `${String(i).padStart(2, '0')}_${queue.slugify(url)}`;
-    process.stdout.write(`audit ${name} ... `);
+    process.stdout.write(`[${pages.length + 1}/${queue.maxPages}] ${name} ... `);
 
     const net = attachConsoleNetwork(page);
 

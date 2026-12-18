@@ -1,5 +1,7 @@
 import path from 'path';
 
+const ALL_PAGES_CAP = 200;
+
 /**
  * @typedef {object} AuditConfig
  * @property {string} url
@@ -10,6 +12,9 @@ import path from 'path';
  * @property {boolean} iOwnThis
  * @property {boolean} ignoreRobots
  * @property {number} delayMs
+ * @property {boolean} smart
+ * @property {boolean} useSitemap
+ * @property {string[]} include
  */
 
 /**
@@ -18,7 +23,7 @@ import path from 'path';
  */
 export function parseArgs(argv) {
   if (!argv.length || argv[0].startsWith('-')) {
-    throw new Error('audit needs a URL. Example: webscout audit https://example.com --i-own-this');
+    throw new Error('audit needs a URL. Example: webscout audit https://example.com --i-own-this --pages 20');
   }
 
   const url = argv[0];
@@ -39,22 +44,57 @@ export function parseArgs(argv) {
     iOwnThis: false,
     ignoreRobots: false,
     delayMs: 500,
+    smart: true,
+    useSitemap: false,
+    include: [],
   };
 
   for (let i = 1; i < argv.length; i += 1) {
     const a = argv[i];
-    if (a === '--crawl') config.crawl = true;
-    else if (a === '--mobile') config.mobile = true;
-    else if (a === '--i-own-this') config.iOwnThis = true;
-    else if (a === '--ignore-robots') config.ignoreRobots = true;
-    else if (a === '--out') {
-      config.outDir = argv[++i];
-      if (!config.outDir) throw new Error('--out needs a directory');
+    if (a === '--crawl') {
+      config.crawl = true;
+      config.useSitemap = true;
+    } else if (a === '--all') {
+      config.crawl = true;
+      config.useSitemap = true;
+      config.maxPages = ALL_PAGES_CAP;
+    } else if (a === '--pages') {
+      const n = Number(argv[++i]);
+      if (!Number.isFinite(n) || n < 1) throw new Error('--pages must be a positive number');
+      config.crawl = n > 1;
+      config.maxPages = n;
+      config.useSitemap = n > 1;
     } else if (a === '--max-pages') {
       config.maxPages = Number(argv[++i]);
       if (!Number.isFinite(config.maxPages) || config.maxPages < 1) {
         throw new Error('--max-pages must be a positive number');
       }
+      if (config.maxPages > 1) {
+        config.crawl = true;
+        config.useSitemap = true;
+      }
+    } else if (a === '--include') {
+      const raw = argv[++i];
+      if (!raw) throw new Error('--include needs a URL or path');
+      for (const part of raw.split(',')) {
+        const p = part.trim();
+        if (!p) continue;
+        try {
+          config.include.push(new URL(p, url).toString());
+        } catch {
+          throw new Error(`Bad --include value: ${p}`);
+        }
+      }
+    } else if (a === '--no-smart') {
+      config.smart = false;
+    } else if (a === '--no-sitemap') {
+      config.useSitemap = false;
+    } else if (a === '--mobile') config.mobile = true;
+    else if (a === '--i-own-this') config.iOwnThis = true;
+    else if (a === '--ignore-robots') config.ignoreRobots = true;
+    else if (a === '--out') {
+      config.outDir = argv[++i];
+      if (!config.outDir) throw new Error('--out needs a directory');
     } else if (a === '--delay-ms') {
       config.delayMs = Number(argv[++i]);
       if (!Number.isFinite(config.delayMs) || config.delayMs < 0) {
@@ -74,3 +114,5 @@ export function parseArgs(argv) {
 
   return config;
 }
+
+export { ALL_PAGES_CAP };

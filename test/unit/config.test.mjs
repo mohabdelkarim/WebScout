@@ -33,3 +33,29 @@ test('parseArgs accepts crawl options', () => {
   assert.equal(c.delayMs, 100);
   assert.match(c.outDir, /tmp_out$/);
 });
+
+test('parseArgs --pages enables crawl and sitemap', () => {
+  const c = parseArgs(['https://example.com', '--pages', '20']);
+  assert.equal(c.crawl, true);
+  assert.equal(c.maxPages, 20);
+  assert.equal(c.useSitemap, true);
+  assert.equal(c.smart, true);
+});
+
+test('parseArgs --all caps at 200', () => {
+  const c = parseArgs(['https://example.com', '--all']);
+  assert.equal(c.crawl, true);
+  assert.equal(c.maxPages, 200);
+});
+
+test('parseArgs --include expands relative paths', () => {
+  const c = parseArgs([
+    'https://example.com',
+    '--include',
+    '/about,/contact',
+  ]);
+  assert.deepEqual(c.include, [
+    'https://example.com/about',
+    'https://example.com/contact',
+  ]);
+});
