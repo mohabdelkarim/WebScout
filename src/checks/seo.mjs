@@ -1,5 +1,5 @@
 /**
- * @param {{ title?: string, html?: string, url?: string }} page
+ * @param {{ title?: string, html?: string, url?: string, h1?: string }} page
  * @returns {Array<{ id: string, severity: string, message: string }>}
  */
 export function checkSeo(page) {
@@ -31,7 +31,8 @@ export function checkSeo(page) {
   }
 
   const h1s = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)];
-  if (h1s.length === 0) {
+  const hasDomH1 = Boolean((page.h1 || '').trim());
+  if (h1s.length === 0 && !hasDomH1) {
     findings.push({ id: 'seo_h1_missing', severity: 'P1', message: 'No H1 found' });
   } else if (h1s.length > 1) {
     findings.push({ id: 'seo_h1_multiple', severity: 'P2', message: `Found ${h1s.length} H1 tags` });

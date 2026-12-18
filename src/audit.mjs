@@ -99,7 +99,7 @@ export async function runAudit(config) {
 
       const html = await page.content();
       const pageFindings = [
-        ...checkSeo({ title: captured.title, html, url }),
+        ...checkSeo({ title: captured.title, html, url, h1: captured.h1 }),
         ...checkSoft404(captured),
         ...checkUx({ hasViewportMeta: captured.hasViewportMeta, html }),
         ...net.flush(),
