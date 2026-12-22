@@ -23,3 +23,30 @@ test('an audit that could not check any page does not pass', async () => {
   assert.equal(run.code, 2);
   assert.ok(run.ids.includes('nothing_audited'));
 });
+
+test('follows a start-URL redirect to the same host on another origin', async () => {
+  const target = await startSite({ '/': page('Home page of the site', nav), ...sub });
+  try {
+    const run = await auditSite({ '/': { status: 301, headers: { location: `${target.url}/` } } }, [
+      '--pages',
+      '3',
+    ]);
+    assert.equal(run.report.pages.length, 3);
+  } finally {
+    await target.close();
+  }
+});
+
+test('refuses a start URL that redirects to a different host', async () => {
+  const target = await startSite({ '/': page('Somebody else') });
+  const source = await startSite({
+    '/': { status: 302, headers: { location: `http://localhost:${target.port}/` } },
+  });
+  try {
+    await assert.rejects(audit(`${source.url}/`, tempDir()), /different site/);
+    assert.deepEqual(target.requests.filter((r) => r !== '/'), []);
+  } finally {
+    await source.close();
+    await target.close();
+  }
+});

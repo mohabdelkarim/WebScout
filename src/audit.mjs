@@ -10,6 +10,7 @@ import {
   normalizeSameOrigin,
 } from './crawl.mjs';
 import { assertConsent, fetchRobots, isPathDisallowed, webscoutUserAgent } from './robots.mjs';
+import { resolveStartUrl } from './start_url.mjs';
 import { checkSeo, checkDuplicateTitles } from './checks/seo.mjs';
 import { checkSecurityHeaders } from './checks/headers.mjs';
 import { checkSoft404 } from './checks/soft_404.mjs';
@@ -52,11 +53,14 @@ function persistCheckpoint(state, config, robots, queue) {
 }
 
 /**
- * @param {import('./config.mjs').AuditConfig} config
+ * @param {import('./config.mjs').AuditConfig} input
  * @returns {Promise<number>}
  */
-export async function runAudit(config) {
-  assertConsent(config);
+export async function runAudit(input) {
+  assertConsent(input);
+  const url = await resolveStartUrl(input.url, { 'user-agent': webscoutUserAgent() });
+  if (url !== input.url) console.log(`Start URL redirects to ${url}`);
+  const config = { ...input, url };
 
   const origin = new URL(config.url).origin;
   const plan = planRun(config);
