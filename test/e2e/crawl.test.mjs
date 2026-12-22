@@ -50,3 +50,10 @@ test('refuses a start URL that redirects to a different host', async () => {
     await target.close();
   }
 });
+
+test('captures a page whose Greek path is very long', async () => {
+  const path = `/${encodeURIComponent('ανταλλακτικά-και-εξαρτήματα-για-αντλίες-πισίνας-υψηλής-απόδοσης')}`;
+  const run = await auditSite({ [path]: page('Greek product page') }, [], path);
+  assert.ok(!run.ids.includes('page_error'));
+  assert.equal(run.report.pages[0].status, 200);
+});
