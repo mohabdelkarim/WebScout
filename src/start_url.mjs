@@ -1,4 +1,4 @@
-const bareHost = (url) => url.hostname.replace(/^www\./i, '');
+export const bareHost = (url) => url.hostname.replace(/^www\./i, '');
 
 /**
  * Follow the start URL's redirects before crawling, so robots.txt, the sitemap
@@ -23,6 +23,9 @@ export async function resolveStartUrl(url, headers = {}) {
     if (res.status < 300 || res.status >= 400 || !location) return current.href;
 
     const next = new URL(location, current);
+    // Only an origin change matters here. Redirects within the origin are left
+    // to the browser, so a bounce to a login page is still detected.
+    if (next.origin === current.origin) return current.href;
     if (bareHost(next) !== bareHost(current)) {
       throw new Error(
         `${url} redirects to a different site (${next.origin}). Audit that URL directly if you own it.`,

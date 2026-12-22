@@ -75,3 +75,19 @@ test('does not record a page reached by redirecting into a disallowed path', asy
   );
   assert.ok(!run.report.pages.some((p) => p.finalUrl.includes('/private/')));
 });
+
+test('reports a start page that redirects to the login screen as gated', async () => {
+  const run = await auditSite(
+    { '/secure': { status: 302, headers: { location: '/login' } }, '/login': page('Sign in to continue') },
+    [],
+    '/secure',
+  );
+  assert.ok(run.ids.includes('AUTH_GATED'));
+  assert.equal(run.code, 2);
+});
+
+test('an error page is reported as an error, without SEO noise', async () => {
+  const run = await auditSite({ '/': { status: 500, body: '<h1>Oops</h1>' } });
+  assert.ok(run.ids.includes('http_error'));
+  assert.ok(!run.ids.some((id) => id.startsWith('seo_') || id.startsWith('a11y_')));
+});

@@ -23,6 +23,7 @@ export const TITLES = {
   seo_canonical_missing: 'Missing canonical link',
   seo_og_missing: 'Missing Open Graph title',
   sec_https: 'Not served over HTTPS',
+  sec_https_downgrade: 'Redirects from HTTPS to HTTP',
   sec_hsts: 'Missing HSTS header',
   sec_csp: 'Missing Content-Security-Policy',
   sec_xfo: 'Can be framed by other sites',

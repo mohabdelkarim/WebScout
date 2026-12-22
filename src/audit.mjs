@@ -6,7 +6,7 @@ import { checkSecurityHeaders } from './checks/headers.mjs';
 import { exitCodeFor } from './report.mjs';
 import { openSession } from './session.mjs';
 import { shouldSkipUrl } from './resume.mjs';
-import { auditPage } from './page_audit.mjs';
+import { auditPage, judgeRedirect } from './page_audit.mjs';
 
 /** @param {import('./config.mjs').AuditConfig} config */
 async function buildQueue(config) {
@@ -42,8 +42,8 @@ async function crawl(page, config, { queue, session, robots, robotsSummary }) {
     const { pathname, search } = new URL(target);
     return isPathDisallowed(pathname + search, robots.rules);
   };
-  const allowed = (/** @type {string} */ finalUrl) =>
-    new URL(finalUrl).origin === session.origin && !blockedByRobots(finalUrl);
+  const allowed = (/** @type {string} */ requested, /** @type {string} */ finalUrl) =>
+    judgeRedirect(requested, finalUrl).sameSite && !blockedByRobots(finalUrl);
   let headersChecked = session.headersChecked;
 
   // Check the cap before taking a URL, so none is lost from the saved queue.
@@ -103,7 +103,7 @@ async function crawl(page, config, { queue, session, robots, robotsSummary }) {
 export async function runAudit(input) {
   assertConsent(input);
   const url = await resolveStartUrl(input.url, { 'user-agent': webscoutUserAgent() });
-  if (url !== input.url) console.log(`Start URL redirects to ${url}`);
+  if (url !== new URL(input.url).href) console.log(`Start URL redirects to ${url}`);
   const config = { ...input, url };
 
   const session = openSession(config);
