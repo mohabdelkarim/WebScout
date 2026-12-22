@@ -109,6 +109,22 @@ export function planRun(config) {
 
 /**
  * @param {string} outDir
+ * @param {Array<{ url: string, score: number }>} pending
+ */
+export function saveFrontier(outDir, pending) {
+  fs.writeFileSync(path.join(outDir, 'state.json'), JSON.stringify({ pending }), 'utf8');
+}
+
+/**
+ * @param {string} outDir
+ * @returns {Array<{ url: string, score: number }>}
+ */
+export function loadFrontier(outDir) {
+  return readJson(path.join(outDir, 'state.json'))?.pending || [];
+}
+
+/**
+ * @param {string} outDir
  * @param {string} origin
  * @returns {{ pages: object[], findings: object[], startedAt: string } | null}
  */

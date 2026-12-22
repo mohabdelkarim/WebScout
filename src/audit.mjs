@@ -19,7 +19,9 @@ import { writeReports, exitCodeFor } from './report.mjs';
 import {
   buildCompletedUrlSet,
   loadCheckpoint,
+  loadFrontier,
   nextPageSerial,
+  saveFrontier,
   planRun,
   shouldSkipUrl,
   wipeOutDirForFresh,
@@ -29,8 +31,10 @@ import {
  * @param {object} state
  * @param {import('./config.mjs').AuditConfig} config
  * @param {object} robots
+ * @param {ReturnType<typeof createCrawlQueue>} queue
  */
-function persistCheckpoint(state, config, robots) {
+function persistCheckpoint(state, config, robots, queue) {
+  saveFrontier(config.outDir, queue.pending());
   const result = {
     url: config.url,
     startedAt: state.startedAt,
@@ -118,6 +122,8 @@ export async function runAudit(config) {
     findings: loaded ? [...loaded.findings] : [],
   };
 
+  if (resuming) queue.restore(loadFrontier(config.outDir));
+
   const completedUrls = buildCompletedUrlSet(state.pages, origin);
   let pageSerial = nextPageSerial(state.pages);
 
@@ -193,7 +199,7 @@ export async function runAudit(config) {
           console.log(`blocked (${captured.blocked.kind})`);
           const norm = normalizeSameOrigin(url, origin);
           if (norm) completedUrls.add(norm);
-          persistCheckpoint(state, config, robots);
+          persistCheckpoint(state, config, robots, queue);
           if (delayMs) await delay(delayMs);
           continue;
         }
@@ -218,7 +224,7 @@ export async function runAudit(config) {
           queue.enqueueLinks(links);
         }
 
-        persistCheckpoint(state, config, robots);
+        persistCheckpoint(state, config, robots, queue);
       } catch (err) {
         hadBlock = true;
         state.pages.push({ name, url, error: String(err.message || err) });
@@ -229,7 +235,7 @@ export async function runAudit(config) {
           url,
         });
         console.log(`FAIL: ${err.message || err}`);
-        persistCheckpoint(state, config, robots);
+        persistCheckpoint(state, config, robots, queue);
       }
 
       if (delayMs) await delay(delayMs);
@@ -255,6 +261,7 @@ export async function runAudit(config) {
     findings: state.findings,
   };
 
+  saveFrontier(config.outDir, queue.pending());
   const paths = writeReports(result, config.outDir);
   console.log(`\nWrote ${paths.mdPath}`);
   return exitCodeFor(state.findings, hadBlock);

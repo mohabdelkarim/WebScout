@@ -169,6 +169,17 @@ export function createCrawlQueue(startUrl, opts = {}) {
     seen,
     queue,
     /** @returns {string|undefined} */
+    /** Put back URLs that were still waiting when a run stopped. */
+    restore(items) {
+      for (const item of items) {
+        if (push(item.url)) queue.find((q) => q.url === item.url).score = item.score;
+      }
+      if (smart) queue.sort((a, b) => b.score - a.score);
+    },
+    /** @returns {Array<{ url: string, score: number }>} */
+    pending() {
+      return queue.map((item) => ({ ...item }));
+    },
     next() {
       const item = queue.shift();
       return item?.url;
