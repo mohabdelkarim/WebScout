@@ -5,7 +5,7 @@ import { checkSecurityHeaders } from '../../src/checks/headers.mjs';
 import { checkSoft404 } from '../../src/checks/soft_404.mjs';
 
 test('checkSeo flags missing title and description', () => {
-  const f = checkSeo({ title: '', html: '<html><body><p>Hi</p></body></html>' });
+  const f = checkSeo({ title: '', description: '', h1Count: 0 });
   assert.ok(f.some((x) => x.id === 'seo_title_missing'));
   assert.ok(f.some((x) => x.id === 'seo_desc_missing'));
 });

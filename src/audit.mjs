@@ -224,11 +224,10 @@ export async function runAudit(input) {
           continue;
         }
 
-        const html = await page.content();
         const pageFindings = [
-          ...checkSeo({ title: captured.title, html, url, h1: captured.h1 }),
+          ...checkSeo(captured),
           ...checkSoft404(captured),
-          ...checkUx({ hasViewportMeta: captured.hasViewportMeta, html }),
+          ...checkUx(captured),
           ...net.flush(),
         ].map((f) => ({ ...f, url }));
 

@@ -61,6 +61,11 @@ export async function capturePage(page, url, opts) {
     ),
     bodyText: (document.body?.innerText || '').slice(0, 500),
     hasViewportMeta: Boolean(document.querySelector('meta[name="viewport"]')),
+    description:
+      document.querySelector('meta[name="description" i]')?.getAttribute('content')?.trim() || '',
+    h1Count: document.querySelectorAll('h1').length,
+    hasCanonical: Boolean(document.querySelector('link[rel="canonical" i]')),
+    hasOgTitle: Boolean(document.querySelector('meta[property="og:title"]')),
   }));
 
   /** @type {string[]} */
@@ -99,6 +104,10 @@ export async function capturePage(page, url, opts) {
     height: meta.scrollHeight,
     bodyText: meta.bodyText,
     hasViewportMeta: meta.hasViewportMeta,
+    description: meta.description,
+    h1Count: meta.h1Count,
+    hasCanonical: meta.hasCanonical,
+    hasOgTitle: meta.hasOgTitle,
     files,
   };
 }
