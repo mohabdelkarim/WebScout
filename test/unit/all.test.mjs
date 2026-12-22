@@ -78,3 +78,9 @@ test('shop theme view switches and compare actions are not pages', () => {
     null,
   );
 });
+
+test('compare and wishlist links for a product are not pages', () => {
+  assert.equal(normalizeSameOrigin(`${origin}/compare/?product_id=29465`, origin), null);
+  assert.equal(normalizeSameOrigin(`${origin}/wishlist/?add=4`, origin), null);
+  assert.equal(normalizeSameOrigin(`${origin}/compare/`, origin), `${origin}/compare/`);
+});

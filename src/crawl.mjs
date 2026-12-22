@@ -55,6 +55,8 @@ export function normalizeSameOrigin(url, origin) {
     if (u.pathname.split('/').length > MAX_DEPTH) return null;
     const names = [...u.searchParams.keys()];
     if (names.some((n) => ACTION_PARAMS.test(n))) return null;
+    // /compare/?product_id=1 adds that product to the visitor's list.
+    if (names.length && /\/(compare|wishlist)\/?$/i.test(u.pathname)) return null;
     const ignored = names.filter((n) => IGNORED_PARAMS.test(n));
     for (const name of ignored) u.searchParams.delete(name);
     u.hash = '';

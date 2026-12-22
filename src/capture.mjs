@@ -10,9 +10,9 @@ import { detectChallenge } from './challenges.mjs';
  * @param {boolean} fast
  */
 async function settle(page, fast) {
-  await page
-    .waitForLoadState(fast ? 'load' : 'networkidle', { timeout: 5000 })
-    .catch(() => {});
+  // Content fetched after load matters to the checks, so fast mode waits for a
+  // quiet network too, just not for as long.
+  await page.waitForLoadState('networkidle', { timeout: fast ? 3000 : 5000 }).catch(() => {});
   if (!fast) await page.waitForTimeout(1500);
 }
 
@@ -25,6 +25,8 @@ async function waitForSplash(page) {
   // Scans styles rather than hit-testing: loaders are often click-through.
   const clear = () => {
     if (!document.body?.innerText.trim()) return false;
+    const loading = document.querySelectorAll('[aria-busy="true"], [data-slot="skeleton"], [class*="skeleton" i]');
+    if ([...loading].some((el) => el.getClientRects().length)) return false;
     for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('body *'))) {
       const style = getComputedStyle(el);
       if (style.position !== 'fixed' || style.visibility === 'hidden' || Number(style.opacity) < 0.1) continue;

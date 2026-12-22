@@ -121,3 +121,18 @@ test('two URLs that redirect to the same page are recorded once', async () => {
   );
   assert.equal(run.report.pages.length, 2);
 });
+
+test('waits for skeleton placeholders to be replaced by content', async () => {
+  const body = `<!doctype html><html lang="en"><head><title>Profile of a registered user</title></head><body>
+    <nav>Menu</nav><div data-slot="skeleton" style="width:200px;height:40px;background:#eee"></div>
+    <script>setTimeout(() => (document.body.innerHTML = '<main><h1>Maria</h1></main>'), 3000)</script></body></html>`;
+  const run = await auditSite({ '/': body });
+  assert.ok(!run.ids.includes('seo_h1_missing'));
+});
+
+test('fast mode waits for content that arrives from the network', async () => {
+  const body = `<!doctype html><html lang="en"><head><title>Page filled from an API call</title></head><body>
+    <nav>Menu</nav><script>fetch('/data').then(() => (document.body.innerHTML = '<main><h1>Loaded</h1></main>'))</script></body></html>`;
+  const run = await auditSite({ '/': body, '/data': { delayMs: 2000, body: 'ok' } });
+  assert.ok(!run.ids.includes('seo_h1_missing'));
+});

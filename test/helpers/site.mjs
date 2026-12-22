@@ -13,7 +13,7 @@ export function page(title, body = '', head = '') {
 }
 
 /**
- * In-memory site. A route is an HTML string or { status, headers, body }.
+ * In-memory site. A route is an HTML string or { status, headers, body, delayMs }.
  * Routes can be changed between runs.
  */
 export async function startSite(routes) {
@@ -27,8 +27,10 @@ export async function startSite(routes) {
       return;
     }
     const r = typeof route === 'string' ? { body: route } : route;
-    res.writeHead(r.status || 200, { 'content-type': 'text/html; charset=utf-8', ...r.headers });
-    res.end(r.body || '');
+    setTimeout(() => {
+      res.writeHead(r.status || 200, { 'content-type': 'text/html; charset=utf-8', ...r.headers });
+      res.end(r.body || '');
+    }, r.delayMs || 0);
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();
