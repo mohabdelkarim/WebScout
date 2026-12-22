@@ -91,3 +91,13 @@ test('an error page is reported as an error, without SEO noise', async () => {
   assert.ok(run.ids.includes('http_error'));
   assert.ok(!run.ids.some((id) => id.startsWith('seo_') || id.startsWith('a11y_')));
 });
+
+test('waits for a splash screen to clear before reading the page', async () => {
+  const splash = `<div id="splash" style="position:fixed;inset:0;background:#fff">Loading</div>
+    <script>setTimeout(() => {
+      document.getElementById('splash').remove();
+      document.title = 'The application has loaded';
+    }, 2500)</script>`;
+  const run = await auditSite({ '/': page('Booting', splash) });
+  assert.equal(run.report.pages[0].title, 'The application has loaded');
+});

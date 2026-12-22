@@ -1,8 +1,40 @@
 import fs from 'fs';
 import path from 'path';
-import { clearPageChrome } from './dismiss.mjs';
+import { clearPageChrome, hideOverlays } from './dismiss.mjs';
 import { scrollAndUnlazy, unlazy } from './unlazy.mjs';
 import { detectChallenge } from './challenges.mjs';
+
+/**
+ * Let client-side rendering finish. Sites that never go quiet are fine.
+ * @param {import('playwright').Page} page
+ * @param {boolean} fast
+ */
+async function settle(page, fast) {
+  await page
+    .waitForLoadState(fast ? 'load' : 'networkidle', { timeout: 5000 })
+    .catch(() => {});
+  if (!fast) await page.waitForTimeout(1500);
+}
+
+/**
+ * Single-page apps often cover the screen while they boot. Wait (briefly) for
+ * a full-viewport overlay with next to no text to go away.
+ * @param {import('playwright').Page} page
+ */
+async function waitForSplash(page) {
+  const clear = () => {
+    let el = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    for (; el && el !== document.body; el = el.parentElement) {
+      const box = el.getBoundingClientRect();
+      const covers = box.width >= innerWidth * 0.95 && box.height >= innerHeight * 0.95;
+      if (covers && getComputedStyle(el).position === 'fixed') {
+        return (/** @type {HTMLElement} */ (el).innerText || '').trim().length > 80;
+      }
+    }
+    return true;
+  };
+  await page.waitForFunction(clear, undefined, { timeout: 8000, polling: 250 }).catch(() => {});
+}
 
 /**
  * @param {import('playwright').Page} page
@@ -40,17 +72,17 @@ export async function capturePage(page, url, opts) {
     };
   }
 
+  await settle(page, fast);
+  await waitForSplash(page);
   await clearPageChrome(page);
   if (fast) {
     await unlazy(page);
   } else {
     await scrollAndUnlazy(page);
-    try {
-      await page.waitForLoadState('networkidle', { timeout: 5000 });
-    } catch {
-      // slow SPAs are fine
-    }
+    await settle(page, fast);
   }
+  // Some popups only appear after a delay or on scroll.
+  await hideOverlays(page);
 
   const meta = await page.evaluate(() => ({
     title: document.title || '',
@@ -91,8 +123,11 @@ export async function capturePage(page, url, opts) {
     await mobile.setViewportSize({ width: 390, height: 844 });
     await mobile.goto(url, { waitUntil: 'domcontentloaded', timeout: navTimeout });
     await mobile.waitForTimeout(400);
+    await settle(mobile, false);
+    await waitForSplash(mobile);
     await clearPageChrome(mobile);
     await scrollAndUnlazy(mobile);
+    await hideOverlays(mobile);
     await mobile.screenshot({ path: mobilePath, fullPage: false, type: 'png' });
     await mobile.close();
     files.push(path.basename(mobilePath));

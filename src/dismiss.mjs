@@ -69,6 +69,20 @@ export async function hideOverlays(page) {
     document.querySelectorAll('[role="dialog"], [aria-modal="true"]').forEach((el) => {
       if (getComputedStyle(el).position === 'fixed') hide(el);
     });
+    // Home-grown banners: floating, short, about cookies, with something to press.
+    for (const el of document.querySelectorAll('body *')) {
+      if (getComputedStyle(el).position !== 'fixed') continue;
+      const text = el.textContent || '';
+      if (text.length < 1200 && /cookie/i.test(text) && el.querySelector('button, a')) hide(el);
+      // Welcome screens: full-viewport and offering a way past them. A fixed
+      // app shell has no such button and is left alone.
+      const box = el.getBoundingClientRect();
+      const covers = box.width >= innerWidth * 0.95 && box.height >= innerHeight * 0.95;
+      const skippable = [...el.querySelectorAll('button')].some((b) =>
+        /^\s*(skip|παράλειψη|not now|όχι τώρα)\s*$/i.test(b.textContent || ''),
+      );
+      if (covers && skippable) hide(el);
+    }
   }, BANNERS);
 }
 
