@@ -113,7 +113,8 @@ export function assertConsent(config) {
   const local =
     host === 'localhost' ||
     host === '127.0.0.1' ||
-    host === '::1' ||
+    host === '[::1]' ||
+    host.endsWith('.localhost') ||
     host.endsWith('.local');
   if (local) return;
   if (!config.iOwnThis) {

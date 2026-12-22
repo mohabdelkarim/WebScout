@@ -75,7 +75,7 @@ export async function capturePage(page, url, opts) {
     files.push(path.basename(fullPath));
   }
 
-  if (opts.mobile && !fast) {
+  if (opts.mobile) {
     const mobilePath = path.join(pagesDir, `${opts.name}_mobile.png`);
     const mobile = await page.context().newPage();
     await mobile.setViewportSize({ width: 390, height: 844 });

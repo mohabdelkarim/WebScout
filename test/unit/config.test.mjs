@@ -67,3 +67,20 @@ test('parseArgs --include expands relative paths', () => {
     'https://example.com/contact',
   ]);
 });
+
+test('parseArgs keeps an explicit --delay-ms alongside --fast', () => {
+  assert.equal(parseArgs(['https://example.com', '--delay-ms', '500', '--fast']).delayMs, 500);
+});
+
+test('parseArgs --no-sitemap works in any position', () => {
+  assert.equal(parseArgs(['https://example.com', '--no-sitemap', '--pages', '5']).useSitemap, false);
+});
+
+test('parseArgs rejects a flag given as a value', () => {
+  assert.throws(() => parseArgs(['https://example.com', '--out', '--fresh']), /--out needs/);
+});
+
+test('parseArgs rejects fractional page counts and non-web URLs', () => {
+  assert.throws(() => parseArgs(['https://example.com', '--pages', '2.5']), /whole number/);
+  assert.throws(() => parseArgs(['file:///etc/hosts']), /http/);
+});

@@ -20,6 +20,18 @@ const ALL_PAGES_CAP = 200;
  * @property {boolean} resume
  */
 
+function takeValue(argv, i, flag, what) {
+  const value = argv[i];
+  if (!value || value.startsWith('--')) throw new Error(`${flag} needs ${what}`);
+  return value;
+}
+
+function pageCount(argv, i, flag) {
+  const n = Number(takeValue(argv, i, flag, 'a number'));
+  if (!Number.isInteger(n) || n < 1) throw new Error(`${flag} must be a whole number above 0`);
+  return n;
+}
+
 /**
  * @param {string[]} argv
  * @returns {AuditConfig}
@@ -30,11 +42,14 @@ export function parseArgs(argv) {
   }
 
   const url = argv[0];
+  let protocol;
   try {
-    // eslint-disable-next-line no-new
-    new URL(url);
+    protocol = new URL(url).protocol;
   } catch {
     throw new Error(`Invalid URL: ${url}`);
+  }
+  if (protocol !== 'http:' && protocol !== 'https:') {
+    throw new Error(`Only http and https URLs can be audited: ${url}`);
   }
 
   /** @type {AuditConfig} */
@@ -54,40 +69,24 @@ export function parseArgs(argv) {
     fresh: false,
     resume: false,
   };
+  let explicitDelay = false;
+  let noSitemap = false;
 
   for (let i = 1; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--crawl') {
       config.crawl = true;
-      config.useSitemap = true;
     } else if (a === '--all') {
       config.crawl = true;
-      config.useSitemap = true;
       config.maxPages = ALL_PAGES_CAP;
       config.fast = true;
-      if (config.delayMs === 500) config.delayMs = 0;
     } else if (a === '--fast') {
       config.fast = true;
-      if (config.delayMs === 500) config.delayMs = 0;
-    } else if (a === '--pages') {
-      const n = Number(argv[++i]);
-      if (!Number.isFinite(n) || n < 1) throw new Error('--pages must be a positive number');
-      config.crawl = n > 1;
-      config.maxPages = n;
-      config.useSitemap = n > 1;
-    } else if (a === '--max-pages') {
-      config.maxPages = Number(argv[++i]);
-      if (!Number.isFinite(config.maxPages) || config.maxPages < 1) {
-        throw new Error('--max-pages must be a positive number');
-      }
-      if (config.maxPages > 1) {
-        config.crawl = true;
-        config.useSitemap = true;
-      }
+    } else if (a === '--pages' || a === '--max-pages') {
+      config.maxPages = pageCount(argv, ++i, a);
+      config.crawl = config.maxPages > 1;
     } else if (a === '--include') {
-      const raw = argv[++i];
-      if (!raw) throw new Error('--include needs a URL or path');
-      for (const part of raw.split(',')) {
+      for (const part of takeValue(argv, ++i, a, 'a URL or path').split(',')) {
         const p = part.trim();
         if (!p) continue;
         try {
@@ -96,29 +95,26 @@ export function parseArgs(argv) {
           throw new Error(`Bad --include value: ${p}`);
         }
       }
-    } else if (a === '--no-smart') {
-      config.smart = false;
-    } else if (a === '--no-sitemap') {
-      config.useSitemap = false;
-    } else if (a === '--mobile') config.mobile = true;
-    else if (a === '--i-own-this') config.iOwnThis = true;
-    else if (a === '--ignore-robots') config.ignoreRobots = true;
-    else if (a === '--out') {
-      config.outDir = argv[++i];
-      if (!config.outDir) throw new Error('--out needs a directory');
+    } else if (a === '--out') {
+      config.outDir = takeValue(argv, ++i, a, 'a directory');
     } else if (a === '--delay-ms') {
-      config.delayMs = Number(argv[++i]);
+      config.delayMs = Number(takeValue(argv, ++i, a, 'a number'));
       if (!Number.isFinite(config.delayMs) || config.delayMs < 0) {
         throw new Error('--delay-ms must be >= 0');
       }
-    } else if (a === '--fresh') {
-      config.fresh = true;
-    } else if (a === '--resume') {
-      config.resume = true;
-    } else {
-      throw new Error(`Unknown option: ${a}`);
-    }
+      explicitDelay = true;
+    } else if (a === '--no-smart') config.smart = false;
+    else if (a === '--no-sitemap') noSitemap = true;
+    else if (a === '--mobile') config.mobile = true;
+    else if (a === '--i-own-this') config.iOwnThis = true;
+    else if (a === '--ignore-robots') config.ignoreRobots = true;
+    else if (a === '--fresh') config.fresh = true;
+    else if (a === '--resume') config.resume = true;
+    else throw new Error(`Unknown option: ${a}`);
   }
+
+  config.useSitemap = config.crawl && !noSitemap;
+  if (config.fast && !explicitDelay) config.delayMs = 0;
 
   if (!config.outDir) {
     const host = new URL(url).hostname.replace(/[^a-zA-Z0-9._-]+/g, '_');

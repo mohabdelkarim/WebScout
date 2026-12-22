@@ -54,3 +54,7 @@ test('a group naming WebScout replaces the * group', () => {
   assert.equal(isPathDisallowed('/a', rules), false);
   assert.equal(isPathDisallowed('/b', rules), true);
 });
+
+test('assertConsent treats IPv6 loopback as local', () => {
+  assert.doesNotThrow(() => assertConsent({ url: 'http://[::1]:8080/', iOwnThis: false }));
+});
