@@ -2,128 +2,135 @@
 
 [![ci](https://github.com/mohabdelkarim/WebScout/actions/workflows/ci.yml/badge.svg)](https://github.com/mohabdelkarim/WebScout/actions/workflows/ci.yml)
 
-A local command-line audit for websites you own. It crawls your pages in a real Chromium, checks SEO, accessibility, security headers and broken pages, and writes one report you can send to a client or a teammate.
+**Find what is wrong with your website, with one command.**
 
-![WebScout HTML report](examples/report.png)
+WebScout opens your site in a real browser, visits its pages, takes a picture of each one and gives you a report in plain language: broken pages, missing Google titles and descriptions, accessibility problems and missing security settings.
 
-## Why
+Everything runs on your computer. No account, no upload, no subscription.
 
-Small site owners need a quick answer to "what is broken on my site?" without signing up to a SaaS or uploading anything. WebScout runs on your machine, needs no account and keeps every screenshot and report on your disk.
+## Try it in three steps
 
-## Quick start
+You need [Node.js](https://nodejs.org) 20 or newer.
 
-Requires Node.js 20 or newer.
+**1. Install**
 
 ```bash
 git clone https://github.com/mohabdelkarim/WebScout.git
 cd WebScout
 npm install
+```
+
+**2. Check your site** (replace the address with yours)
+
+```bash
 node bin/webscout.mjs audit https://yoursite.com --i-own-this --pages 20
 ```
 
-`npm install` also downloads Chromium. `node bin/webscout.mjs doctor` checks the setup.
+`--i-own-this` confirms the site is yours or that you have permission to test it.
 
-Open `reports/yoursite.com/report.html` when it finishes.
+**3. Open the report**
+
+It is saved in `reports/yoursite.com/report.html`. Double-click it.
+
+## What the report looks like
+
+A real audit of [books.toscrape.com](https://books.toscrape.com), a public practice shop:
+
+<p align="center">
+  <img src="examples/report.png" alt="Example WebScout report: pages checked, issues ranked by importance and page screenshots" width="720">
+</p>
+
+Problems are ranked **P0** (fix now), **P1** (important) and **P2** (nice to fix). Each one is listed once, with every page it affects.
+
+## Which command do I need?
+
+| I want to | Add to the command |
+|-----------|--------------------|
+| Check one page | nothing |
+| Check the 20 most important pages | `--pages 20` |
+| Check every page | `--all` |
+| See it on a phone screen too | `--mobile` |
+| Start again from zero | `--fresh` |
+
+**About `--all`:** there is no page limit. To stay quick it pictures only the first screen of each page. Use `--pages 500` instead if you want pictures of whole pages. A large site can take half an hour or more; you can stop it with Ctrl+C and run the same command again to continue.
 
 ## What it checks
 
-| Area | Checks |
-|------|--------|
-| Pages | HTTP errors, soft 404s, very thin pages, failed captures |
-| SEO | Title (missing, short, long, duplicated), meta description, H1, canonical, Open Graph |
-| Accessibility | WCAG 2.x A and AA rules through [axe-core](https://github.com/dequelabs/axe-core) |
-| Security headers | HTTPS, HSTS, CSP, framing, Referrer-Policy, open CORS |
-| Front end | JavaScript errors, failed requests, missing viewport |
-| Access | Bot challenges and login walls are detected and reported, never bypassed |
+| | |
+|---|---|
+| **Broken pages** | Error pages, "not found" pages that pretend to work, empty pages |
+| **Google (SEO)** | Titles, descriptions, headings, duplicates, sharing preview |
+| **Accessibility** | Contrast, missing labels and image descriptions (WCAG A and AA) |
+| **Security settings** | HTTPS and the protective headers a server should send |
+| **Page errors** | JavaScript errors and files that fail to load |
 
-Findings are ranked P0 (critical), P1 (important) and P2 (minor), and grouped so one problem on 200 pages is one line, not 200.
+## Is it safe to run on a live site?
 
-## Output
+Yes, it only looks. It does not fill forms, log in, buy anything or press your buttons. The one exception is a known cookie banner, where it chooses "reject". It follows your `robots.txt` and never tries to get past a CAPTCHA or a login.
 
-| File | Use |
-|------|-----|
-| `report.html` | Self-contained report with thumbnails; no scripts, no external assets |
-| `report.md` | The same findings as text ([sample](examples/sample_report.md)) |
-| `report.json` | For scripts and CI |
-| `pages/` | Viewport and full-page screenshots |
+## What it cannot do
 
-## Options
+- See pages behind a login.
+- Replace a person testing accessibility: automated rules find only part of the problems.
+- Act as a penetration test.
+
+## All options
+
+<details>
+<summary>Show every flag and exit code</summary>
 
 | Flag | Meaning |
 |------|---------|
-| (none) | Audit only the URL you pass |
-| `--pages <n>` | Crawl up to n pages, seeded from `sitemap.xml` |
-| `--all` | Every page it can find (sitemap and links), in fast mode |
-| `--fast` | Viewport shots only, shorter waits |
+| `--pages <n>` | Check up to n pages |
+| `--all` | Every page it can find, first screen only |
+| `--fast` | First screen only and shorter waits |
 | `--mobile` | Add a mobile screenshot |
 | `--include /about,/contact` | Extra starting pages |
 | `--no-a11y` | Skip accessibility checks |
-| `--no-smart` | Crawl in discovery order instead of by priority |
-| `--no-sitemap` | Do not read `sitemap.xml` |
-| `--delay-ms <n>` | Pause between pages (default 500, 0 in fast mode) |
-| `--out <dir>` | Output folder (default `reports/<host>`) |
-| `--fresh` | Discard the previous run and start over |
-| `--resume` | Continue a finished run, for example with a larger `--pages` |
-| `--ignore-robots` | Do not apply `robots.txt` rules |
-| `--i-own-this` | Required for any non-local URL |
+| `--no-smart` | Visit pages in the order found |
+| `--no-sitemap` | Ignore `sitemap.xml` |
+| `--delay-ms <n>` | Pause between pages |
+| `--out <dir>` | Where to save the report |
+| `--fresh` | Discard the previous run |
+| `--resume` | Continue a finished run, for example with more pages |
+| `--ignore-robots` | Do not apply `robots.txt` |
 
-`--all` has no page limit. Sorting, filtering and tracking parameters are treated as the same page, links that change a cart or log out are not followed, and one path is capped at 100 query variants so calendars and facets cannot loop forever.
+The report folder also contains `report.md` ([sample](examples/sample_report.md)), `report.json` for scripts and `pages/` with the screenshots.
 
-If a run is interrupted, run the same command again and it continues where it stopped. A finished run is replaced by a fresh one.
+| Exit code | Meaning |
+|-----------|---------|
+| 0 | No P0 or P1 problems |
+| 1 | P0 or P1 problems found |
+| 2 | Something could not be checked |
+| 3 | Wrong command |
 
-### Exit codes
+</details>
 
-| Code | Meaning |
-|------|---------|
-| 0 | No P0 or P1 findings |
-| 1 | P0 or P1 findings |
-| 2 | Something could not be checked (challenge, login wall, failed page) |
-| 3 | Bad input |
+## For developers
 
-## Safety decisions
-
-An audit tool that visits a live shop must not change anything on it.
-
-- **No clicks on your site**, except the controls of known cookie consent managers, preferring "reject". Other popups are hidden with CSS.
-- **Consent first.** Remote URLs need `--i-own-this`, and a redirect to a different host is refused.
-- **`robots.txt` is respected**, including `Allow`, wildcards and rules naming `WebScout`.
-- **Untrusted content stays inert.** Everything taken from the audited site is escaped in the report.
-
-See [docs/LEGAL.md](docs/LEGAL.md).
-
-## Limits
-
-- Automated accessibility rules find only part of real accessibility problems.
-- It audits what an anonymous visitor sees; it does not log in.
-- Security checks read response headers. They are not a penetration test.
-- Screenshots of heavily animated pages can differ between runs.
-
-## How it works
+<details>
+<summary>Project layout, tests and automation</summary>
 
 ```
-cli / config        parse and validate the command
-start_url           follow redirects, refuse other hosts
-audit               orchestrate the crawl
-  robots, crawl     rules, sitemap, priority queue
-  page_audit        capture one page and run checks/
-  session, resume   checkpoints and interrupted runs
-report, report_html grouped Markdown, JSON and HTML
+src/audit.mjs          runs the crawl
+src/crawl.mjs          sitemap and page queue
+src/page_audit.mjs     captures one page and runs src/checks/
+src/session.mjs        saves progress and resumes
+src/report*.mjs        Markdown, JSON and HTML reports
 ```
-
-## Development
 
 ```bash
-npm test            # unit and end-to-end tests against local fixture sites
+npm test
 npm run lint
-npm run typecheck   # checks the JSDoc types
+npm run typecheck
 ```
-
-## Automation
 
 - **health** (weekdays): runs the tests and audits public practice sites; [docs/health.md](docs/health.md) changes only when the results do.
 - **upgrade engines** (weekly): moves to the newest Playwright and axe-core if every check passes.
 - **security** (weekly and on every change): `npm audit` and CodeQL.
 
-## License
+</details>
 
-MIT
+---
+
+[Legal notes](docs/LEGAL.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
