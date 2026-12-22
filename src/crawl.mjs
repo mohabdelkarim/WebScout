@@ -116,6 +116,7 @@ export async function fetchSitemapSeeds(startUrl, opts = {}) {
       const res = await fetch(sm, {
         headers: opts.headers || {},
         redirect: 'follow',
+        signal: AbortSignal.timeout(15000),
       });
       if (!res.ok) continue;
       const xml = await res.text();
@@ -127,7 +128,7 @@ export async function fetchSitemapSeeds(startUrl, opts = {}) {
           .slice(0, 5);
         for (const child of children) {
           try {
-            const r2 = await fetch(child, { headers: opts.headers || {}, redirect: 'follow' });
+            const r2 = await fetch(child, { headers: opts.headers || {}, redirect: 'follow', signal: AbortSignal.timeout(15000) });
             if (!r2.ok) continue;
             seeds.push(...parseSitemapUrls(await r2.text(), origin));
           } catch {
