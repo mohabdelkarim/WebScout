@@ -2,8 +2,9 @@ import fs from 'fs';
 import path from 'path';
 
 /**
- * @param {object} result
+ * @param {import('./types.mjs').AuditResult} result
  * @param {string} outDir
+ * @param {{ incomplete?: boolean }} [opts]
  */
 export function writeReports(result, outDir, opts = {}) {
   fs.mkdirSync(outDir, { recursive: true });
@@ -23,7 +24,7 @@ export function writeReports(result, outDir, opts = {}) {
 }
 
 /**
- * @param {object} result
+ * @param {import('./types.mjs').AuditResult} result
  */
 export function renderMarkdown(result) {
   const findings = result.findings || [];
@@ -60,7 +61,7 @@ export function renderMarkdown(result) {
     lines.push('## Blocked or gated pages');
     lines.push('');
     for (const p of blocked) {
-      lines.push(`- ${p.url} — ${p.blocked.kind}: ${p.blocked.reason}`);
+      lines.push(`- ${p.url} — ${p.blocked?.kind}: ${p.blocked?.reason}`);
     }
     lines.push('');
   }

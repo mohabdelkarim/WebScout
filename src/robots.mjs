@@ -11,7 +11,9 @@ const AGENT = 'webscout';
  * @returns {{ rules: RobotsRule[], disallows: string[], crawlDelay: number|null }}
  */
 export function parseRobots(text) {
+  /** @type {Array<{ agents: string[], rules: RobotsRule[], crawlDelay: number|null }>} */
   const groups = [];
+  /** @type {(typeof groups)[number] | null} */
   let group = null;
   let readingAgents = false;
 
@@ -23,7 +25,7 @@ export function parseRobots(text) {
     const value = line.slice(idx + 1).trim();
 
     if (key === 'user-agent') {
-      if (!readingAgents) {
+      if (!readingAgents || !group) {
         group = { agents: [], rules: [], crawlDelay: null };
         groups.push(group);
       }
@@ -69,11 +71,12 @@ function ruleMatches(rule, target) {
  * @param {RobotsRule[]} rules
  */
 export function isPathDisallowed(target, rules) {
+  /** @type {RobotsRule | null} */
   let best = null;
   for (const rule of rules) {
     if (!ruleMatches(rule.path, target)) continue;
-    const longer = !best || rule.path.length > best.path.length;
-    if (longer || (rule.path.length === best.path.length && rule.allow)) best = rule;
+    const length = rule.path.length - (best?.path.length ?? -1);
+    if (length > 0 || (length === 0 && rule.allow)) best = rule;
   }
   return Boolean(best && !best.allow);
 }

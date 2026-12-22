@@ -3,7 +3,7 @@ import path from 'path';
 import { normalizeSameOrigin, urlKey } from './crawl.mjs';
 
 /**
- * @param {object} page
+ * @param {import('./types.mjs').PageResult} page
  */
 export function isPageSuccessfullyCaptured(page) {
   if (!page?.url) return false;
@@ -16,7 +16,7 @@ export function isPageSuccessfullyCaptured(page) {
 }
 
 /**
- * @param {object[]} pages
+ * @param {import('./types.mjs').PageResult[]} pages
  * @param {string} origin
  * @returns {Set<string>}
  */
@@ -41,7 +41,7 @@ export function shouldSkipUrl(url, completed, origin) {
 }
 
 /**
- * @param {object[]} pages
+ * @param {Array<{ name?: string }>} pages
  * @returns {number}
  */
 export function nextPageSerial(pages) {
@@ -125,10 +125,9 @@ export function loadFrontier(outDir) {
 
 /**
  * @param {string} outDir
- * @param {string} origin
  * @returns {{ pages: object[], findings: object[], startedAt: string, retry: string[] } | null}
  */
-export function loadCheckpoint(outDir, origin) {
+export function loadCheckpoint(outDir) {
   const indexPath = path.join(outDir, 'index.json');
   if (!fs.existsSync(indexPath)) return null;
 

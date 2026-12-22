@@ -8,6 +8,7 @@ export async function unlazy(page) {
     let n = 0;
     document.querySelectorAll('img').forEach((img) => {
       const attrs = ['data-src', 'data-lazy-src', 'data-wood-src', 'data-original'];
+      /** @type {string | null} */
       let real = null;
       for (const a of attrs) {
         const v = img.getAttribute(a);
@@ -26,7 +27,9 @@ export async function unlazy(page) {
       }
       if (img.loading === 'lazy') img.loading = 'eager';
     });
-    document.querySelectorAll('[data-bg],[data-wood-bg]').forEach((el) => {
+    /** @type {NodeListOf<HTMLElement>} */ (
+      document.querySelectorAll('[data-bg],[data-wood-bg]')
+    ).forEach((el) => {
       const bg = el.getAttribute('data-bg') || el.getAttribute('data-wood-bg');
       if (bg) el.style.backgroundImage = `url("${bg}")`;
     });

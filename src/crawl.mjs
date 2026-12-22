@@ -67,7 +67,7 @@ export async function collectLinks(page, origin) {
     const seen = new Set();
     for (const a of document.querySelectorAll('a[href]')) {
       try {
-        const u = new URL(a.getAttribute('href'), location.href);
+        const u = new URL(a.getAttribute('href') || '', location.href);
         if (u.origin !== originArg) continue;
         if (u.pathname.includes('/_next')) continue;
         if (u.hash && u.pathname === location.pathname && !u.search) continue;
@@ -180,7 +180,10 @@ export function createCrawlQueue(startUrl, opts = {}) {
     /** Put back URLs that were still waiting when a run stopped. */
     restore(items) {
       for (const item of items) {
-        if (push(item.url)) queue.find((q) => q.url === item.url).score = item.score;
+        if (push(item.url)) {
+          const queued = queue.find((q) => q.url === item.url);
+          if (queued) queued.score = item.score;
+        }
       }
       if (smart) queue.sort((a, b) => b.score - a.score);
     },

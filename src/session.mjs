@@ -26,7 +26,7 @@ export function openSession(config) {
   if (plan === 'none' && config.resume) {
     console.log('No prior audit in --out; starting a new crawl.');
   }
-  const loaded = plan === 'resume' ? loadCheckpoint(config.outDir, origin) : null;
+  const loaded = plan === 'resume' ? loadCheckpoint(config.outDir) : null;
   fs.mkdirSync(path.join(config.outDir, 'pages'), { recursive: true });
 
   /** @type {any[]} */
