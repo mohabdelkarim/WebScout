@@ -126,7 +126,7 @@ export function loadFrontier(outDir) {
 /**
  * @param {string} outDir
  * @param {string} origin
- * @returns {{ pages: object[], findings: object[], startedAt: string } | null}
+ * @returns {{ pages: object[], findings: object[], startedAt: string, retry: string[] } | null}
  */
 export function loadCheckpoint(outDir, origin) {
   const indexPath = path.join(outDir, 'index.json');
@@ -158,5 +158,12 @@ export function loadCheckpoint(outDir, origin) {
     }
   }
 
-  return { pages, findings, startedAt };
+  // Failed pages are retried: drop their rows and errors, hand back their URLs.
+  const retry = pages.filter((p) => p.error).map((p) => p.url);
+  return {
+    pages: pages.filter((p) => !p.error),
+    findings: findings.filter((f) => !(f.id === 'page_error' && retry.includes(f.url))),
+    startedAt,
+    retry,
+  };
 }

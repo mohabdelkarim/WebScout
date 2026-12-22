@@ -115,6 +115,7 @@ export async function runAudit(config) {
   );
 
   const loaded = resuming ? loadCheckpoint(config.outDir, origin) : null;
+  if (loaded) queue.restore(loaded.retry.map((url) => ({ url, score: 1000 })));
 
   const state = {
     startedAt: loaded?.startedAt || new Date().toISOString(),
