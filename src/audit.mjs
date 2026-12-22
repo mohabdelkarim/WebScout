@@ -203,7 +203,7 @@ export async function runAudit(input) {
         if (!headersChecked && captured.headers) {
           headersChecked = true;
           state.findings.push(
-            ...checkSecurityHeaders(captured.headers, url).map((f) => ({ ...f, url })),
+            ...checkSecurityHeaders(captured.headers, captured.finalUrl).map((f) => ({ ...f, url })),
           );
         }
 
