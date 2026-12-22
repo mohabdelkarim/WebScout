@@ -93,11 +93,18 @@ test('an error page is reported as an error, without SEO noise', async () => {
 });
 
 test('waits for a splash screen to clear before reading the page', async () => {
-  const splash = `<div id="splash" style="position:fixed;inset:0;background:#fff">Loading</div>
+  const splash = `<div id="splash" style="position:fixed;inset:0;background:#fff;pointer-events:none">Loading</div>
     <script>setTimeout(() => {
       document.getElementById('splash').remove();
       document.title = 'The application has loaded';
     }, 2500)</script>`;
   const run = await auditSite({ '/': page('Booting', splash) });
   assert.equal(run.report.pages[0].title, 'The application has loaded');
+});
+
+test('fast mode waits for a page that renders its content late', async () => {
+  const late = `<!doctype html><html lang="en"><head><title>Client rendered application</title></head><body>
+    <script>setTimeout(() => (document.body.innerHTML = '<main><h1>Ready</h1></main>'), 2500)</script></body></html>`;
+  const run = await auditSite({ '/': late });
+  assert.ok(!run.ids.includes('seo_h1_missing'));
 });

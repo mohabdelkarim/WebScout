@@ -17,19 +17,22 @@ async function settle(page, fast) {
 }
 
 /**
- * Single-page apps often cover the screen while they boot. Wait (briefly) for
- * a full-viewport overlay with next to no text to go away.
+ * Single-page apps can stay blank, or cover the screen, while they boot. Wait
+ * (briefly) until there is text and no empty full-viewport overlay.
  * @param {import('playwright').Page} page
  */
 async function waitForSplash(page) {
+  // Scans styles rather than hit-testing: loaders are often click-through.
   const clear = () => {
-    let el = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
-    for (; el && el !== document.body; el = el.parentElement) {
+    if (!document.body?.innerText.trim()) return false;
+    for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('body *'))) {
+      const style = getComputedStyle(el);
+      if (style.position !== 'fixed' || style.visibility === 'hidden' || Number(style.opacity) < 0.1) continue;
       const box = el.getBoundingClientRect();
-      const covers = box.width >= innerWidth * 0.95 && box.height >= innerHeight * 0.95;
-      if (covers && getComputedStyle(el).position === 'fixed') {
-        return (/** @type {HTMLElement} */ (el).innerText || '').trim().length > 80;
-      }
+      if (box.width < innerWidth * 0.95 || box.height < innerHeight * 0.95 || box.top > 1) continue;
+      // Transparent full-screen layers (toast areas and the like) hide nothing.
+      const painted = style.backgroundImage !== 'none' || !/rgba\(.*, 0\)|transparent/.test(style.backgroundColor);
+      if (painted && el.innerText.trim().length <= 80) return false;
     }
     return true;
   };
