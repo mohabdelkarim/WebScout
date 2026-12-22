@@ -1,0 +1,44 @@
+name: upgrade engines
+
+on:
+  schedule:
+    - cron: '43 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repo-writes
+  cancel-in-progress: false
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install playwright@latest @axe-core/playwright@latest
+      - id: diff
+        run: git diff --quiet package.json package-lock.json || echo "changed=true" >> "$GITHUB_OUTPUT"
+      # Nothing is committed unless every check passes on the new versions.
+      - if: steps.diff.outputs.changed
+        run: |
+          npx playwright install --with-deps chromium
+          npm run lint
+          npm run typecheck
+          npm test
+          npm audit --audit-level=high
+      - if: steps.diff.outputs.changed
+        run: |
+          git config user.name "MOHAbdelkarim"
+          git config user.email "mohaabdelkarim2@gmail.com"
+          versions=$(node -p "const v=n=>require('./node_modules/'+n+'/package.json').version; 'playwright '+v('playwright')+', axe-core '+v('axe-core')")
+          git commit -am "chore(deps): upgrade to $versions"
+          git pull --rebase
+          git push
