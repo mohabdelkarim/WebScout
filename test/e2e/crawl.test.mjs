@@ -62,3 +62,16 @@ test('keeps the trailing slash of the requested URL', async () => {
   const run = await auditSite({ '/shop/': page('Shop page title is ok') }, [], '/shop/');
   assert.equal(run.report.pages[0].status, 200);
 });
+
+test('does not record a page reached by redirecting into a disallowed path', async () => {
+  const run = await auditSite(
+    {
+      '/robots.txt': { headers: { 'content-type': 'text/plain' }, body: 'User-agent: *\nDisallow: /private' },
+      '/': page('Home page of the site', '<a href="/go">go</a>'),
+      '/go': { status: 302, headers: { location: '/private/x' } },
+      '/private/x': page('Private page title here'),
+    },
+    ['--pages', '3'],
+  );
+  assert.ok(!run.report.pages.some((p) => p.finalUrl.includes('/private/')));
+});

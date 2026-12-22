@@ -16,8 +16,9 @@ Disallow: /
 });
 
 test('isPathDisallowed matches prefixes', () => {
-  assert.equal(isPathDisallowed('/private/x', ['/private']), true);
-  assert.equal(isPathDisallowed('/public', ['/private']), false);
+  const rules = [{ allow: false, path: '/private' }];
+  assert.equal(isPathDisallowed('/private/x', rules), true);
+  assert.equal(isPathDisallowed('/public', rules), false);
 });
 
 test('assertConsent requires flag for remote hosts', () => {
@@ -28,4 +29,28 @@ test('assertConsent requires flag for remote hosts', () => {
   assert.doesNotThrow(() =>
     assertConsent({ url: 'http://127.0.0.1:4173/', iOwnThis: false }),
   );
+});
+
+test('Allow overrides a shorter Disallow', () => {
+  const { rules } = parseRobots('User-agent: *\nDisallow: /wp-admin/\nAllow: /wp-admin/admin-ajax.php');
+  assert.equal(isPathDisallowed('/wp-admin/admin-ajax.php', rules), false);
+  assert.equal(isPathDisallowed('/wp-admin/options.php', rules), true);
+});
+
+test('supports * and $ wildcards', () => {
+  const { rules } = parseRobots('User-agent: *\nDisallow: /*/feed/\nDisallow: /*.php$');
+  assert.equal(isPathDisallowed('/shop/x/feed/', rules), true);
+  assert.equal(isPathDisallowed('/a/index.php', rules), true);
+  assert.equal(isPathDisallowed('/a/index.php?x=1', rules), false);
+});
+
+test('consecutive user-agent lines share one group', () => {
+  const { rules } = parseRobots('User-agent: *\nUser-agent: Bingbot\nDisallow: /secret');
+  assert.equal(isPathDisallowed('/secret', rules), true);
+});
+
+test('a group naming WebScout replaces the * group', () => {
+  const { rules } = parseRobots('User-agent: *\nDisallow: /a\n\nUser-agent: WebScout\nDisallow: /b');
+  assert.equal(isPathDisallowed('/a', rules), false);
+  assert.equal(isPathDisallowed('/b', rules), true);
 });

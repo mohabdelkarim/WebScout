@@ -96,6 +96,12 @@ export async function runAudit(input) {
     delayMs = Math.max(delayMs, robots.crawlDelay * 1000);
   }
 
+  const blockedByRobots = (target) => {
+    if (config.ignoreRobots) return false;
+    const { pathname, search } = new URL(target);
+    return isPathDisallowed(pathname + search, robots.rules);
+  };
+
   /** @type {string[]} */
   const seeds = [...(config.include || [])];
   if (config.crawl && config.useSitemap) {
@@ -157,12 +163,9 @@ export async function runAudit(input) {
         continue;
       }
 
-      if (!config.ignoreRobots) {
-        const pathname = new URL(url).pathname;
-        if (isPathDisallowed(pathname, robots.disallows)) {
-          console.log(`skip (robots): ${url}`);
-          continue;
-        }
+      if (blockedByRobots(url)) {
+        console.log(`skip (robots): ${url}`);
+        continue;
       }
 
       const name = `${String(pageSerial).padStart(2, '0')}_${queue.slugify(url)}`;
@@ -185,6 +188,17 @@ export async function runAudit(input) {
           mobile: config.mobile,
           fast: config.fast,
         });
+
+        // A redirect can land somewhere the crawl must not record.
+        const landed = new URL(captured.finalUrl);
+        if (landed.origin !== origin || blockedByRobots(captured.finalUrl)) {
+          for (const file of captured.files) {
+            fs.rmSync(path.join(config.outDir, 'pages', file), { force: true });
+          }
+          console.log(`skipped (redirects to ${captured.finalUrl})`);
+          completedUrls.add(urlKey(url));
+          continue;
+        }
 
         if (!headersChecked && captured.headers) {
           headersChecked = true;
