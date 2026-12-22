@@ -1,7 +1,5 @@
 import path from 'path';
 
-const ALL_PAGES_CAP = 200;
-
 /**
  * @typedef {object} AuditConfig
  * @property {string} url
@@ -73,20 +71,22 @@ export function parseArgs(argv) {
   };
   let explicitDelay = false;
   let noSitemap = false;
+  let all = false;
+  let explicitPages = false;
 
   for (let i = 1; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--crawl') {
       config.crawl = true;
     } else if (a === '--all') {
-      config.crawl = true;
-      config.maxPages = ALL_PAGES_CAP;
+      all = true;
       config.fast = true;
     } else if (a === '--fast') {
       config.fast = true;
     } else if (a === '--pages' || a === '--max-pages') {
       config.maxPages = pageCount(argv, ++i, a);
       config.crawl = config.maxPages > 1;
+      explicitPages = true;
     } else if (a === '--include') {
       for (const part of takeValue(argv, ++i, a, 'a URL or path').split(',')) {
         const p = part.trim();
@@ -116,6 +116,11 @@ export function parseArgs(argv) {
     else throw new Error(`Unknown option: ${a}`);
   }
 
+  // --all means every page that can be found; --pages still limits it.
+  if (all && !explicitPages) {
+    config.maxPages = Infinity;
+    config.crawl = true;
+  }
   config.useSitemap = config.crawl && !noSitemap;
   if (config.fast && !explicitDelay) config.delayMs = 0;
 
@@ -128,5 +133,3 @@ export function parseArgs(argv) {
 
   return config;
 }
-
-export { ALL_PAGES_CAP };

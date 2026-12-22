@@ -12,13 +12,13 @@ Usage:
 How many pages:
   (default)            Only the URL you pass
   --pages <n>          Capture up to N pages (smart crawl + sitemap)
-  --all                Up to 200 pages (turns on --fast automatically)
+  --all                Every page it can find, no limit (turns on --fast)
   --fast               Viewport-only shots, shorter waits (much quicker)
   --crawl              Same as enabling multi-page (uses --max-pages, default 25)
   --max-pages <n>      Alias used with --crawl (also implies crawl when n > 1)
   --include <urls>     Extra seeds (comma-separated paths or URLs)
 
-Note: --all is capped at 200 pages, not every URL on huge shops.
+Note: large sites take a while with --all. Ctrl+C is safe; run again to continue.
 
 Smart crawl (default on when multi-page):
   Prefer nav / important paths, skip junk files, score deep/query URLs lower.

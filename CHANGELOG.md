@@ -22,6 +22,7 @@
 - Splash, welcome and cookie overlays no longer end up in screenshots.
 
 ### Changed
+- `--all` audits every page it can find instead of stopping at 200.
 - Removed the cookie-keyword heuristic, which fired on almost every page.
 - `report.json` no longer contains local file paths.
 

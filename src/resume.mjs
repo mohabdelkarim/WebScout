@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { normalizeSameOrigin, urlKey } from './crawl.mjs';
+import { writeAtomic } from './report.mjs';
 
 /**
  * @param {import('./types.mjs').PageResult} page
@@ -112,7 +113,7 @@ export function planRun(config) {
  * @param {Array<{ url: string, score: number }>} pending
  */
 export function saveFrontier(outDir, pending) {
-  fs.writeFileSync(path.join(outDir, 'state.json'), JSON.stringify({ pending }), 'utf8');
+  writeAtomic(path.join(outDir, 'state.json'), JSON.stringify({ pending }));
 }
 
 /**

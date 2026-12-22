@@ -1,5 +1,8 @@
 import { groupFindings, SEVERITIES } from './report.mjs';
 
+// Above this, inlining every thumbnail makes a file too heavy to open.
+const MAX_EMBEDDED = 300;
+
 const LABELS = { P0: 'Critical', P1: 'Important', P2: 'Minor' };
 
 /** Everything from the audited site is untrusted and goes through here. */
@@ -44,7 +47,8 @@ figcaption{padding:10px 12px;font-size:13px;overflow-wrap:anywhere}`;
 
 /**
  * A single HTML file that can be opened or sent on its own: styles and
- * thumbnails are inlined, and it contains no script.
+ * thumbnails are inlined, and it contains no script. Very large audits keep
+ * their thumbnails in pages/ instead.
  *
  * @param {import('./types.mjs').AuditResult} result
  * @param {{ readImage?: (file: string) => Buffer | null }} [io]
@@ -78,10 +82,16 @@ export function renderHtml(result, { readImage = () => null } = {}) {
   const shots = pages
     .map((p) => {
       const thumb = p.files?.find((f) => f.endsWith('_thumb.jpg'));
-      const data = thumb ? readImage(thumb) : null;
+      const embed = pages.length <= MAX_EMBEDDED;
+      const data = thumb && embed ? readImage(thumb) : null;
+      const src = data
+        ? `data:image/jpeg;base64,${data.toString('base64')}`
+        : thumb && !embed
+          ? `pages/${encodeURIComponent(thumb)}`
+          : '';
       const full = p.files?.find((f) => f.endsWith('_full.png')) || p.files?.find((f) => f.endsWith('.png'));
-      const img = data
-        ? `<img alt="Screenshot of ${esc(p.title || p.url)}" loading="lazy" src="data:image/jpeg;base64,${data.toString('base64')}">`
+      const img = src
+        ? `<img alt="Screenshot of ${esc(p.title || p.url)}" loading="lazy" src="${esc(src)}">`
         : '';
       const shot = full && img ? `<a href="pages/${esc(encodeURIComponent(full))}">${img}</a>` : img;
       const status = p.blocked ? p.blocked.kind : p.error ? 'failed' : `HTTP ${p.status || '?'}`;
@@ -94,7 +104,7 @@ export function renderHtml(result, { readImage = () => null } = {}) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: 'self' file:">
 <title>WebScout audit: ${esc(result.url)}</title>
 <style>${STYLE}</style>
 </head>

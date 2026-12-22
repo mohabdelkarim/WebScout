@@ -108,3 +108,16 @@ test('fast mode waits for a page that renders its content late', async () => {
   const run = await auditSite({ '/': late });
   assert.ok(!run.ids.includes('seo_h1_missing'));
 });
+
+test('two URLs that redirect to the same page are recorded once', async () => {
+  const run = await auditSite(
+    {
+      '/': page('Home page of the site', '<a href="/old-a">a</a><a href="/old-b">b</a>'),
+      '/old-a': { status: 301, headers: { location: '/new' } },
+      '/old-b': { status: 301, headers: { location: '/new' } },
+      '/new': page('The one real page here'),
+    },
+    ['--all'],
+  );
+  assert.equal(run.report.pages.length, 2);
+});

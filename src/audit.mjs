@@ -19,9 +19,10 @@ async function buildQueue(config) {
     seeds.push(...found.slice(0, config.maxPages * 2));
     console.log(found.length ? `${found.length} urls` : 'none');
   }
+  const limit = Number.isFinite(config.maxPages) ? `up to ${config.maxPages} pages` : 'every page found';
   console.log(
     config.crawl
-      ? `crawl up to ${config.maxPages} pages (smart=${config.smart !== false ? 'on' : 'off'})`
+      ? `crawl ${limit} (smart=${config.smart !== false ? 'on' : 'off'})`
       : 'single page (pass --pages N or --all to capture more)',
   );
   return createCrawlQueue(config.url, {
@@ -42,8 +43,12 @@ async function crawl(page, config, { queue, session, robots, robotsSummary }) {
     const { pathname, search } = new URL(target);
     return isPathDisallowed(pathname + search, robots.rules);
   };
+  // Pages already recorded, so several URLs redirecting to one count once.
+  const landed = new Set(session.pages.map((p) => urlKey(p.finalUrl || p.url)));
   const allowed = (/** @type {string} */ requested, /** @type {string} */ finalUrl) =>
-    judgeRedirect(requested, finalUrl).sameSite && !blockedByRobots(finalUrl);
+    judgeRedirect(requested, finalUrl).sameSite &&
+    !blockedByRobots(finalUrl) &&
+    !(urlKey(requested) !== urlKey(finalUrl) && landed.has(urlKey(finalUrl)));
   let headersChecked = session.headersChecked;
 
   // Check the cap before taking a URL, so none is lost from the saved queue.
@@ -57,7 +62,9 @@ async function crawl(page, config, { queue, session, robots, robotsSummary }) {
     }
 
     const name = `${String(session.nextSerial()).padStart(2, '0')}_${queue.slugify(url)}`;
-    process.stdout.write(`[${session.pages.length + 1}/${queue.maxPages}] ${name} ... `);
+    // With no limit the total is what is known so far, and grows while crawling.
+    const total = Math.min(queue.maxPages, session.pages.length + 1 + queue.pending().length);
+    process.stdout.write(`[${session.pages.length + 1}/${total}] ${name} ... `);
 
     try {
       const outcome = await auditPage(page, url, { config, name, allowed });
@@ -77,6 +84,7 @@ async function crawl(page, config, { queue, session, robots, robotsSummary }) {
       session.findings.push(...findings);
       session.pages.push(captured.blocked ? captured : { ...captured, findings });
       session.completed.add(urlKey(url));
+      landed.add(urlKey(captured.finalUrl));
       console.log(
         captured.blocked ? `blocked (${captured.blocked.kind})` : `ok (${findings.length} findings)`,
       );
@@ -143,7 +151,9 @@ export async function runAudit(input) {
     });
   }
 
-  const { mdPath, htmlPath, result } = session.save(robotsSummary, queue.pending(), { final: true });
+  const saved = session.save(robotsSummary, queue.pending(), { final: true });
+  if (!saved) throw new Error('The final report was not written');
+  const { mdPath, htmlPath, result } = saved;
   console.log(`\nReport: ${htmlPath}\nAlso:   ${mdPath}`);
   const incomplete = !session.pages.length || session.pages.some((p) => p.blocked || p.error);
   return exitCodeFor(result.findings, incomplete);

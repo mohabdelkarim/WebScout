@@ -64,6 +64,12 @@ export function groupFindings(findings) {
   );
 }
 
+/** Never leave a half-written checkpoint behind if the run is killed. */
+export function writeAtomic(/** @type {string} */ file, /** @type {string} */ text) {
+  fs.writeFileSync(`${file}.tmp`, text, 'utf8');
+  fs.renameSync(`${file}.tmp`, file);
+}
+
 /**
  * @param {import('./types.mjs').AuditResult} result
  * @param {string} outDir
@@ -80,9 +86,9 @@ export function writeReports(result, outDir, opts = {}) {
   if (opts.incomplete) payload.incomplete = true;
   else delete payload.incomplete;
 
-  fs.writeFileSync(jsonPath, JSON.stringify(payload, null, 2), 'utf8');
-  fs.writeFileSync(indexPath, JSON.stringify(payload.pages || [], null, 2), 'utf8');
-  fs.writeFileSync(mdPath, renderMarkdown(payload), 'utf8');
+  writeAtomic(jsonPath, JSON.stringify(payload, null, 2));
+  writeAtomic(indexPath, JSON.stringify(payload.pages || [], null, 2));
+  writeAtomic(mdPath, renderMarkdown(payload));
   // The HTML embeds every thumbnail, so it is written once, at the end.
   if (!opts.incomplete) {
     const readImage = (/** @type {string} */ file) => {

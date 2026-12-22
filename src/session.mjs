@@ -41,6 +41,7 @@ export function openSession(config) {
   }
 
   let serial = nextPageSerial(pages);
+  let lastSave = 0;
   const startedAt = loaded?.startedAt || new Date().toISOString();
 
   return {
@@ -61,6 +62,10 @@ export function openSession(config) {
      * @param {{ final?: boolean }} [opts]
      */
     save(robots, pending, { final = false } = {}) {
+      // Rewriting everything after each of thousands of pages would be most of
+      // the run time, so large crawls checkpoint every few seconds instead.
+      if (!final && pages.length > 100 && Date.now() - lastSave < 5000) return null;
+      lastSave = Date.now();
       saveFrontier(config.outDir, pending);
       const all = findings.filter((f) => f.id !== 'seo_title_duplicate');
       if (final) all.push(...checkDuplicateTitles(pages));

@@ -53,7 +53,7 @@ Findings are ranked P0 (critical), P1 (important) and P2 (minor), and grouped so
 |------|---------|
 | (none) | Audit only the URL you pass |
 | `--pages <n>` | Crawl up to n pages, seeded from `sitemap.xml` |
-| `--all` | Up to 200 pages, in fast mode |
+| `--all` | Every page it can find (sitemap and links), in fast mode |
 | `--fast` | Viewport shots only, shorter waits |
 | `--mobile` | Add a mobile screenshot |
 | `--include /about,/contact` | Extra starting pages |
@@ -66,6 +66,8 @@ Findings are ranked P0 (critical), P1 (important) and P2 (minor), and grouped so
 | `--resume` | Continue a finished run, for example with a larger `--pages` |
 | `--ignore-robots` | Do not apply `robots.txt` rules |
 | `--i-own-this` | Required for any non-local URL |
+
+`--all` has no page limit. Sorting, filtering and tracking parameters are treated as the same page, links that change a cart or log out are not followed, and one path is capped at 100 query variants so calendars and facets cannot loop forever.
 
 If a run is interrupted, run the same command again and it continues where it stopped. A finished run is replaced by a fresh one.
 
