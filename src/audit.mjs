@@ -8,6 +8,7 @@ import {
   delay,
   fetchSitemapSeeds,
   normalizeSameOrigin,
+  urlKey,
 } from './crawl.mjs';
 import { assertConsent, fetchRobots, isPathDisallowed, webscoutUserAgent } from './robots.mjs';
 import { resolveStartUrl } from './start_url.mjs';
@@ -203,7 +204,7 @@ export async function runAudit(input) {
           });
           console.log(`blocked (${captured.blocked.kind})`);
           const norm = normalizeSameOrigin(url, origin);
-          if (norm) completedUrls.add(norm);
+          if (norm) completedUrls.add(urlKey(norm));
           persistCheckpoint(state, config, robots, queue);
           if (delayMs) await delay(delayMs);
           continue;
@@ -222,7 +223,7 @@ export async function runAudit(input) {
         console.log(`ok (${pageFindings.length} findings)`);
 
         const norm = normalizeSameOrigin(url, origin);
-        if (norm) completedUrls.add(norm);
+        if (norm) completedUrls.add(urlKey(norm));
 
         if (config.crawl) {
           const links = await collectLinks(page, queue.origin);

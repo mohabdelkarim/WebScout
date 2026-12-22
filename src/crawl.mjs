@@ -41,11 +41,18 @@ export function normalizeSameOrigin(url, origin) {
     if (u.pathname.includes('/api/')) return null;
     if (/\.(pdf|zip|jpg|jpeg|png|gif|svg|webp|css|js|map|woff2?)$/i.test(u.pathname)) return null;
     u.hash = '';
-    let p = u.pathname.replace(/\/$/, '') || '/';
-    return `${origin}${p}${u.search}`;
+    return u.href;
   } catch {
     return null;
   }
+}
+
+/** Identity of a URL for de-duplication: `/shop` and `/shop/` are one page. */
+export function urlKey(url) {
+  const u = new URL(url);
+  u.hash = '';
+  u.pathname = u.pathname.replace(/\/+$/, '') || '/';
+  return u.href;
 }
 
 /**
@@ -152,8 +159,8 @@ export function createCrawlQueue(startUrl, opts = {}) {
 
   const push = (url, scoreBoost = 0) => {
     const n = normalizeSameOrigin(url, origin);
-    if (!n || seen.has(n)) return false;
-    seen.add(n);
+    if (!n || seen.has(urlKey(n))) return false;
+    seen.add(urlKey(n));
     const score = linkScore(n) + scoreBoost;
     queue.push({ url: n, score });
     if (smart) queue.sort((a, b) => b.score - a.score);

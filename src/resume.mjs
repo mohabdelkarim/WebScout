@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { normalizeSameOrigin } from './crawl.mjs';
+import { normalizeSameOrigin, urlKey } from './crawl.mjs';
 
 /**
  * @param {object} page
@@ -25,7 +25,7 @@ export function buildCompletedUrlSet(pages, origin) {
   for (const p of pages) {
     if (!isPageSuccessfullyCaptured(p)) continue;
     const n = normalizeSameOrigin(p.url, origin);
-    if (n) done.add(n);
+    if (n) done.add(urlKey(n));
   }
   return done;
 }
@@ -37,7 +37,7 @@ export function buildCompletedUrlSet(pages, origin) {
  */
 export function shouldSkipUrl(url, completed, origin) {
   const n = normalizeSameOrigin(url, origin);
-  return Boolean(n && completed.has(n));
+  return Boolean(n && completed.has(urlKey(n)));
 }
 
 /**

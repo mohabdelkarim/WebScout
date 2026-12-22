@@ -57,3 +57,8 @@ test('captures a page whose Greek path is very long', async () => {
   assert.ok(!run.ids.includes('page_error'));
   assert.equal(run.report.pages[0].status, 200);
 });
+
+test('keeps the trailing slash of the requested URL', async () => {
+  const run = await auditSite({ '/shop/': page('Shop page title is ok') }, [], '/shop/');
+  assert.equal(run.report.pages[0].status, 200);
+});
