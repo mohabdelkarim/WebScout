@@ -1,7 +1,7 @@
 {
   "name": "webscout",
-  "version": "0.1.0",
-  "description": "Local CLI that audits a site you own: screenshots, SEO, security headers, soft-404s.",
+  "version": "0.2.0",
+  "description": "Local CLI that audits a site you own: screenshots, SEO, accessibility, security headers and broken pages.",
   "type": "module",
   "bin": {
     "webscout": "./bin/webscout.mjs"
@@ -22,6 +22,7 @@
     "playwright",
     "cli",
     "seo",
+    "accessibility",
     "website-audit",
     "screenshots",
     "local-first"
@@ -46,5 +47,11 @@
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "typescript": "^7.1.2"
-  }
+  },
+  "files": [
+    "bin",
+    "src",
+    "docs",
+    "examples/sample_report.md"
+  ]
 }
