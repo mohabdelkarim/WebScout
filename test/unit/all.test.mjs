@@ -67,3 +67,14 @@ test('a very large report links thumbnails instead of embedding them', () => {
   assert.ok(!html.includes('data:image'));
   assert.ok(html.includes('src="pages/399_p_thumb.jpg"'));
 });
+
+test('shop theme view switches and compare actions are not pages', () => {
+  assert.equal(
+    normalizeSameOrigin(`${origin}/shop/?per_row=3&filtering=1&shop_view=list`, origin),
+    `${origin}/shop/`,
+  );
+  assert.equal(
+    normalizeSameOrigin(`${origin}/compare/?action=yith-woocompare-add-product&id=4`, origin),
+    null,
+  );
+});

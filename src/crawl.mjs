@@ -31,7 +31,7 @@ export function linkScore(url, meta = {}) {
 // Change how a page is listed or tracked, not what it is. Left in, a shop's
 // filters multiply into an endless number of "pages".
 const IGNORED_PARAMS =
-  /^(utm_.+|fbclid|gclid|orderby|order|sort|per_page|shop_view|min_price|max_price|rating_filter|filter_.+|query_type_.+|replytocom)$/i;
+  /^(utm_.+|fbclid|gclid|orderby|order|sort|per_page|shop_view|min_price|max_price|rating_filter|filtering|filter_.+|per_row|loop|column|stock_status|query_type_.+|replytocom)$/i;
 // Following these would do something: change a cart, a list or a session.
 const ACTION_PARAMS = /^(add-to-cart|remove_item|undo_item|add_to_wishlist|remove_from_wishlist|add-to-compare|add_to_compare)$/i;
 const ACTION_PATH = /\/(logout|log-out|signout|sign-out|customer-logout)(\/|$)/i;
@@ -50,7 +50,8 @@ export function normalizeSameOrigin(url, origin) {
     if (u.pathname.includes('/_next')) return null;
     if (u.pathname.includes('/api/')) return null;
     if (/\.(pdf|zip|jpg|jpeg|png|gif|svg|webp|css|js|map|woff2?)$/i.test(u.pathname)) return null;
-    if (ACTION_PATH.test(u.pathname) || u.searchParams.get('action') === 'logout') return null;
+    // `?action=` is how WordPress and most carts trigger something from a link.
+    if (ACTION_PATH.test(u.pathname) || u.searchParams.has('action')) return null;
     if (u.pathname.split('/').length > MAX_DEPTH) return null;
     const names = [...u.searchParams.keys()];
     if (names.some((n) => ACTION_PARAMS.test(n))) return null;
