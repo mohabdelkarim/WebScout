@@ -1,5 +1,12 @@
-const SOFT_404_RE =
-  /page not found|not found|σελίδα δεν βρέθηκε|δεν βρέθηκε|η σελίδα δεν υπάρχει/i;
+const PHRASES = /page not found|404 not found|σελίδα δεν βρέθηκε|η σελίδα δεν υπάρχει/i;
+// A title or heading that is nothing but the error.
+const BARE_HEADING = /^\s*(404|not found|δεν βρέθηκε)(\s*error)?\s*[!.]?\s*$|^\s*404\b/i;
+
+function looksMissing({ title = '', h1 = '', bodyText = '' }) {
+  if ([title, h1].some((t) => PHRASES.test(t) || BARE_HEADING.test(t))) return true;
+  // In body text alone the phrase only counts when the page has little else.
+  return bodyText.trim().length < 300 && PHRASES.test(bodyText);
+}
 
 /**
  * @param {{ status?: number, title?: string, h1?: string, bodyText?: string, height?: number }} page
@@ -8,7 +15,6 @@ export function checkSoft404(page) {
   /** @type {Array<{ id: string, severity: string, message: string }>} */
   const findings = [];
   const status = page.status || 0;
-  const blob = `${page.title || ''}\n${page.h1 || ''}\n${page.bodyText || ''}`;
 
   if (status >= 400) {
     findings.push({
@@ -19,7 +25,7 @@ export function checkSoft404(page) {
     return findings;
   }
 
-  if (status === 200 && SOFT_404_RE.test(blob)) {
+  if (status === 200 && looksMissing(page)) {
     findings.push({
       id: 'soft_404',
       severity: 'P0',

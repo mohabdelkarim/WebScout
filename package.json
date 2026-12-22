@@ -1,7 +1,7 @@
 {
   "name": "webscout",
-  "version": "0.1.0",
-  "description": "Local CLI that audits a site you own: screenshots, SEO, security headers, soft-404s.",
+  "version": "0.2.0",
+  "description": "Local CLI that audits a site you own: screenshots, SEO, accessibility, security headers and broken pages.",
   "type": "module",
   "bin": {
     "webscout": "./bin/webscout.mjs"
@@ -11,7 +11,9 @@
     "test": "node --test test/unit/*.test.mjs test/e2e/*.test.mjs",
     "test:unit": "node --test test/unit/*.test.mjs",
     "test:e2e": "node --test test/e2e/*.test.mjs",
-    "postinstall": "npx playwright install chromium"
+    "postinstall": "npx playwright install chromium",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "engines": {
     "node": ">=20"
@@ -20,6 +22,7 @@
     "playwright",
     "cli",
     "seo",
+    "accessibility",
     "website-audit",
     "screenshots",
     "local-first"
@@ -35,6 +38,20 @@
   },
   "homepage": "https://github.com/mohabdelkarim/WebScout#readme",
   "dependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "playwright": "^1.65.2"
-  }
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "typescript": "^7.1.2"
+  },
+  "files": [
+    "bin",
+    "src",
+    "docs",
+    "examples/sample_report.md"
+  ]
 }

@@ -1,5 +1,7 @@
+const NOISE = /favicon|fonts\.g|analytics|gtm/i;
+
 /**
- * Attach listeners; call flush() after the page work.
+ * Collect page errors and failed requests until flush() is called.
  * @param {import('playwright').Page} page
  */
 export function attachConsoleNetwork(page) {
@@ -8,19 +10,19 @@ export function attachConsoleNetwork(page) {
   /** @type {string[]} */
   const failed = [];
 
-  page.on('pageerror', (err) => {
-    pageErrors.push(String(err.message || err));
-  });
-  page.on('requestfailed', (req) => {
+  const onPageError = (/** @type {Error} */ err) => pageErrors.push(String(err.message || err));
+  const onRequestFailed = (/** @type {import('playwright').Request} */ req) =>
     failed.push(`${req.failure()?.errorText || 'failed'} ${req.url()}`);
-  });
+
+  page.on('pageerror', onPageError);
+  page.on('requestfailed', onRequestFailed);
 
   return {
-    /**
-     * @returns {Array<{ id: string, severity: string, message: string }>}
-     */
+    /** Stop listening and report. Safe to call more than once. */
     flush() {
-      /** @type {Array<{ id: string, severity: string, message: string }>} */
+      page.off('pageerror', onPageError);
+      page.off('requestfailed', onRequestFailed);
+      /** @type {import('./seo.mjs').Finding[]} */
       const findings = [];
       if (pageErrors.length) {
         findings.push({
@@ -29,7 +31,7 @@ export function attachConsoleNetwork(page) {
           message: `${pageErrors.length} page error(s); first: ${pageErrors[0]}`,
         });
       }
-      const interesting = failed.filter((f) => !/favicon|fonts\.g|analytics|gtm/i.test(f));
+      const interesting = failed.filter((f) => !NOISE.test(f));
       if (interesting.length >= 3) {
         findings.push({
           id: 'net_failed_requests',

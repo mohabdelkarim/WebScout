@@ -4,7 +4,7 @@
 function isLocalUrl(pageUrl) {
   try {
     const host = new URL(pageUrl).hostname;
-    return host === 'localhost' || host === '127.0.0.1' || host === '::1';
+    return host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
   } catch {
     return false;
   }

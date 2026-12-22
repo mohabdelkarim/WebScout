@@ -11,7 +11,7 @@ test('slugify turns path into filename-safe string', () => {
 
 test('normalizeSameOrigin keeps same host and drops junk', () => {
   const origin = 'https://example.com';
-  assert.equal(normalizeSameOrigin('https://example.com/a/', origin), 'https://example.com/a');
+  assert.equal(normalizeSameOrigin('https://example.com/a/#x', origin), 'https://example.com/a/');
   assert.equal(normalizeSameOrigin('https://other.com/a', origin), null);
   assert.equal(normalizeSameOrigin('https://example.com/api/x', origin), null);
   assert.equal(normalizeSameOrigin('https://example.com/a.pdf', origin), null);

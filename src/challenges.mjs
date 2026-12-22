@@ -2,6 +2,20 @@
  * @typedef {'BLOCKED_BY_CHALLENGE'|'AUTH_GATED'|'RATE_LIMITED'|null} ChallengeKind
  */
 
+const LOGIN_PATH = /\/(login|signin|sign-in|auth)(\/|\.|$)/i;
+
+/** Little text and no navigation: the shape of an interstitial. */
+function isBarePage(html) {
+  if (/<nav\b/i.test(html)) return false;
+  if ((html.match(/<a\s[^>]*href=/gi) || []).length >= 2) return false;
+  const visible = html
+    .replace(/<(script|style|noscript|head)\b[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return visible.length < 600;
+}
+
 /**
  * @param {string} html
  * @param {{ title?: string, finalUrl?: string, requestedUrl?: string, status?: number }} [ctx]
@@ -17,27 +31,33 @@ export function detectChallengeFromHtml(html, ctx = {}) {
   }
 
   if (
-    text.includes('cf-challenge') ||
-    text.includes('cf-turnstile') ||
-    text.includes('challenges.cloudflare.com') ||
     title.includes('just a moment') ||
-    text.includes('attention required') && text.includes('cloudflare')
+    text.includes('cf-challenge-running') ||
+    text.includes('id="challenge-form"') ||
+    (title.includes('attention required') && text.includes('cloudflare'))
   ) {
     return { kind: 'BLOCKED_BY_CHALLENGE', reason: 'Cloudflare or similar challenge page' };
   }
 
-  if (
+  // CAPTCHA widgets are normal on contact and signup forms. They only mean
+  // "blocked" when the widget is essentially all the page has.
+  const gate = status === 403 || status === 503 || isBarePage(html);
+
+  if (gate && (
+    text.includes('cf-turnstile') ||
+    text.includes('challenges.cloudflare.com') ||
+    text.includes('cf-challenge') ||
     text.includes('g-recaptcha') ||
     text.includes('recaptcha/api') ||
     text.includes('hcaptcha.com') ||
     text.includes('h-captcha') ||
     text.includes('data-sitekey') && (text.includes('captcha') || text.includes('turnstile')) ||
     /iframe[^>]+src=["'][^"']*captcha/i.test(html)
-  ) {
+  )) {
     return { kind: 'BLOCKED_BY_CHALLENGE', reason: 'CAPTCHA widget detected' };
   }
 
-  if (text.includes('verify you are human') || text.includes('i\'m not a robot') || text.includes('im not a robot')) {
+  if (gate && (text.includes('verify you are human') || text.includes('i\'m not a robot') || text.includes('im not a robot'))) {
     return { kind: 'BLOCKED_BY_CHALLENGE', reason: 'Human verification prompt' };
   }
 
@@ -47,9 +67,9 @@ export function detectChallengeFromHtml(html, ctx = {}) {
       const reqHost = new URL(ctx.requestedUrl).host;
       const finalHost = new URL(ctx.finalUrl).host;
       if (finalHost === reqHost) {
-        if (/\/(login|signin|sign-in|auth|account\/login)/i.test(finalPath)) {
+        if (LOGIN_PATH.test(finalPath)) {
           const reqPath = new URL(ctx.requestedUrl).pathname.toLowerCase();
-          if (!/\/(login|signin|sign-in|auth)/i.test(reqPath)) {
+          if (!LOGIN_PATH.test(reqPath)) {
             return { kind: 'AUTH_GATED', reason: `Redirected to ${finalPath}` };
           }
         }

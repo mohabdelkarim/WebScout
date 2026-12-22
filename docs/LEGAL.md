@@ -14,7 +14,8 @@ Use it on sites you own, operate, or have clear permission to test. The `--i-own
 
 - It does not solve CAPTCHAs or bypass bot challenges.
 - It does not break into logged-in areas.
-- By default it respects `robots.txt` Disallow rules.
+- It does not click buttons on your site, other than known cookie consent controls.
+- By default it respects `robots.txt` rules.
 
 If a page shows a challenge or login wall, WebScout records that and moves on.
 
