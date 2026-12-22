@@ -142,8 +142,8 @@ export async function runAudit(input) {
     });
   }
 
-  const { mdPath, result } = session.save(robotsSummary, queue.pending(), { final: true });
-  console.log(`\nWrote ${mdPath}`);
+  const { mdPath, htmlPath, result } = session.save(robotsSummary, queue.pending(), { final: true });
+  console.log(`\nReport: ${htmlPath}\nAlso:   ${mdPath}`);
   const incomplete = !session.pages.length || session.pages.some((p) => p.blocked || p.error);
   return exitCodeFor(result.findings, incomplete);
 }

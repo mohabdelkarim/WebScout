@@ -1,5 +1,65 @@
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
+import { renderHtml } from './report_html.mjs';
+
+export const SEVERITIES = /** @type {const} */ (['P0', 'P1', 'P2']);
+
+export const TITLES = {
+  BLOCKED_BY_CHALLENGE: 'Blocked by a bot challenge',
+  AUTH_GATED: 'Behind a login',
+  RATE_LIMITED: 'Rate limited by the server',
+  nothing_audited: 'No page could be checked',
+  page_error: 'Page could not be captured',
+  http_error: 'HTTP error status',
+  soft_404: 'Soft 404 (not-found page served as 200)',
+  thin_page: 'Very little content',
+  seo_title_missing: 'Missing page title',
+  seo_title_short: 'Page title too short',
+  seo_title_long: 'Page title too long',
+  seo_title_duplicate: 'Duplicate page titles',
+  seo_desc_missing: 'Missing meta description',
+  seo_h1_missing: 'Missing H1 heading',
+  seo_h1_multiple: 'More than one H1 heading',
+  seo_canonical_missing: 'Missing canonical link',
+  seo_og_missing: 'Missing Open Graph title',
+  sec_https: 'Not served over HTTPS',
+  sec_hsts: 'Missing HSTS header',
+  sec_csp: 'Missing Content-Security-Policy',
+  sec_xfo: 'Can be framed by other sites',
+  sec_referrer: 'Missing Referrer-Policy',
+  sec_cors_star: 'CORS open to every origin',
+  ux_viewport: 'Missing meta viewport',
+  js_page_error: 'JavaScript errors',
+  net_failed_requests: 'Failed network requests',
+};
+
+/**
+ * One entry per kind of problem, worst first, with every page it appears on.
+ * @param {import('./types.mjs').Finding[]} findings
+ */
+export function groupFindings(findings) {
+  /** @type {Map<string, { id: string, severity: import('./types.mjs').Severity, title: string, urls: string[], items: Array<{ url: string, message: string }> }>} */
+  const groups = new Map();
+  for (const f of findings) {
+    const key = `${f.severity} ${f.id}`;
+    const group = groups.get(key) || {
+      id: f.id,
+      severity: f.severity,
+      title: TITLES[/** @type {keyof typeof TITLES} */ (f.id)] || f.id,
+      urls: [],
+      items: [],
+    };
+    for (const url of f.urls || (f.url ? [f.url] : [])) {
+      if (!group.urls.includes(url)) group.urls.push(url);
+    }
+    group.items.push({ url: f.url || '', message: f.message });
+    groups.set(key, group);
+  }
+  const rank = (/** @type {import('./types.mjs').Severity} */ s) => SEVERITIES.indexOf(s);
+  return [...groups.values()].sort(
+    (a, b) => rank(a.severity) - rank(b.severity) || b.urls.length - a.urls.length,
+  );
+}
 
 /**
  * @param {import('./types.mjs').AuditResult} result
@@ -10,91 +70,82 @@ export function writeReports(result, outDir, opts = {}) {
   fs.mkdirSync(outDir, { recursive: true });
   const jsonPath = path.join(outDir, 'report.json');
   const mdPath = path.join(outDir, 'report.md');
+  const htmlPath = path.join(outDir, 'report.html');
   const indexPath = path.join(outDir, 'index.json');
 
   const payload = { ...result };
   if (opts.incomplete) payload.incomplete = true;
-  else if ('incomplete' in payload) delete payload.incomplete;
+  else delete payload.incomplete;
 
   fs.writeFileSync(jsonPath, JSON.stringify(payload, null, 2), 'utf8');
   fs.writeFileSync(indexPath, JSON.stringify(payload.pages || [], null, 2), 'utf8');
   fs.writeFileSync(mdPath, renderMarkdown(payload), 'utf8');
+  // The HTML embeds every thumbnail, so it is written once, at the end.
+  if (!opts.incomplete) {
+    const readImage = (/** @type {string} */ file) => {
+      const full = path.join(outDir, 'pages', file);
+      return fs.existsSync(full) ? fs.readFileSync(full) : null;
+    };
+    fs.writeFileSync(htmlPath, renderHtml(payload, { readImage }), 'utf8');
+  }
 
-  return { jsonPath, mdPath, indexPath };
+  return { jsonPath, mdPath, htmlPath, indexPath };
 }
+
+const count = (/** @type {number} */ n, /** @type {string} */ word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /**
  * @param {import('./types.mjs').AuditResult} result
  */
 export function renderMarkdown(result) {
-  const findings = result.findings || [];
-  const p0 = findings.filter((f) => f.severity === 'P0');
-  const p1 = findings.filter((f) => f.severity === 'P1');
-  const p2 = findings.filter((f) => f.severity === 'P2');
-
-  const lines = [];
-  lines.push(`# WebScout audit`);
-  lines.push('');
-  lines.push(`Target: ${result.url}`);
-  lines.push(`Date: ${result.startedAt}`);
-  lines.push(`Pages checked: ${(result.pages || []).length}`);
+  const pages = result.pages || [];
+  const groups = groupFindings(result.findings || []);
+  const lines = [
+    '# WebScout audit',
+    '',
+    `Target: ${result.url}`,
+    `Date: ${result.startedAt}`,
+    `Pages checked: ${pages.length}`,
+  ];
   if (result.incomplete) {
-    lines.push('');
-    lines.push(
-      '_Run in progress or interrupted. Re-run with the same `--out` to resume (or `--fresh` to start over)._',
-    );
-  }
-  lines.push('');
-  lines.push('## Executive summary');
-  lines.push('');
-  if (!findings.length) {
-    lines.push('No automated findings. Still review screenshots by hand.');
-  } else {
-    lines.push(
-      `Found ${p0.length} P0, ${p1.length} P1, ${p2.length} P2 issue(s). Screenshots are under \`pages/\`.`,
-    );
-  }
-  lines.push('');
-
-  const blocked = (result.pages || []).filter((p) => p.blocked);
-  if (blocked.length) {
-    lines.push('## Blocked or gated pages');
-    lines.push('');
-    for (const p of blocked) {
-      lines.push(`- ${p.url} — ${p.blocked?.kind}: ${p.blocked?.reason}`);
-    }
-    lines.push('');
+    lines.push('', '_Run in progress or interrupted. Re-run with the same `--out` to resume (or `--fresh` to start over)._');
   }
 
-  lines.push('## Findings');
-  lines.push('');
-  if (!findings.length) {
-    lines.push('_None_');
-  } else {
-    for (const sev of ['P0', 'P1', 'P2']) {
-      const group = findings.filter((f) => f.severity === sev);
-      if (!group.length) continue;
-      lines.push(`### ${sev}`);
-      lines.push('');
-      for (const f of group) {
-        const where = f.url ? ` (${f.url})` : '';
-        lines.push(`- **${f.id}**${where}: ${f.message}`);
+  const per = SEVERITIES.map((s) => `${groups.filter((g) => g.severity === s).length} ${s}`);
+  lines.push(
+    '',
+    '## Summary',
+    '',
+    groups.length
+      ? `${count(groups.length, 'kind')} of issue: ${per.join(', ')}. Screenshots are under \`pages/\`.`
+      : 'No automated findings. Still review screenshots by hand.',
+    '',
+  );
+
+  for (const severity of SEVERITIES) {
+    const inLevel = groups.filter((g) => g.severity === severity);
+    if (!inLevel.length) continue;
+    lines.push(`## ${severity}`, '');
+    for (const g of inLevel) {
+      lines.push(`### ${g.title} (\`${g.id}\`, ${count(g.urls.length, 'page')})`, '');
+      const messages = [...new Set(g.items.map((i) => i.message))];
+      if (messages.length === 1) lines.push(messages[0], '');
+      for (const url of g.urls.slice(0, 20)) {
+        const own = messages.length > 1 && g.items.find((i) => i.url === url);
+        lines.push(`- ${url}${own ? `: ${own.message}` : ''}`);
       }
+      if (g.urls.length > 20) lines.push(`- ...and ${g.urls.length - 20} more (see report.json)`);
+      if (!g.urls.length) for (const m of messages.slice(1)) lines.push(`- ${m}`);
       lines.push('');
     }
   }
 
-  lines.push('## Pages');
-  lines.push('');
-  for (const p of result.pages || []) {
-    const status = p.blocked ? `blocked:${p.blocked.kind}` : `HTTP ${p.status || '?'}`;
+  lines.push('## Pages', '');
+  for (const p of pages) {
+    const status = p.blocked ? `blocked:${p.blocked.kind}` : p.error ? 'failed' : `HTTP ${p.status || '?'}`;
     lines.push(`- \`${p.name}\` ${p.url} — ${status} — title: ${p.title || '(none)'}`);
   }
-  lines.push('');
-  lines.push('## Notes');
-  lines.push('');
-  lines.push('WebScout does not bypass CAPTCHAs or login walls. See `docs/LEGAL.md`.');
-  lines.push('');
+  lines.push('', '## Notes', '', 'WebScout does not bypass CAPTCHAs or login walls. See `docs/LEGAL.md`.', '');
   return lines.join('\n');
 }
 

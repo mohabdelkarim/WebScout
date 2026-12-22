@@ -74,6 +74,11 @@ export async function capturePage(page, url, opts) {
   await page.screenshot({ path: viewportPath, fullPage: false, type: 'png' });
   files.push(path.basename(viewportPath));
 
+  // Small preview that the HTML report embeds.
+  const thumbPath = path.join(pagesDir, `${opts.name}_thumb.jpg`);
+  await page.screenshot({ path: thumbPath, type: 'jpeg', quality: 45, scale: 'css' });
+  files.push(path.basename(thumbPath));
+
   if (!fast) {
     const fullPath = path.join(pagesDir, `${opts.name}_full.png`);
     await page.screenshot({ path: fullPath, fullPage: true, type: 'png' });
