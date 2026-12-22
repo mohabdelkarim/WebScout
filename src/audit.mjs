@@ -245,6 +245,16 @@ export async function runAudit(config) {
     await browser.close().catch(() => {});
   }
 
+  if (!state.pages.length) {
+    hadBlock = true;
+    state.findings.push({
+      id: 'nothing_audited',
+      severity: 'P0',
+      message: 'No page could be checked (robots.txt may disallow it; see --ignore-robots)',
+      url: config.url,
+    });
+  }
+
   state.findings = state.findings.filter((f) => f.id !== 'seo_title_duplicate');
   state.findings.push(...checkDuplicateTitles(state.pages));
 

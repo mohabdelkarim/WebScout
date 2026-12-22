@@ -14,3 +14,12 @@ test('a contact form with reCAPTCHA is audited, not treated as a block', async (
   assert.ok(!run.ids.includes('BLOCKED_BY_CHALLENGE'));
   assert.equal(run.report.pages.length, 3);
 });
+
+test('an audit that could not check any page does not pass', async () => {
+  const run = await auditSite({
+    '/robots.txt': { headers: { 'content-type': 'text/plain' }, body: 'User-agent: *\nDisallow: /' },
+    '/': page('Home page of the site'),
+  });
+  assert.equal(run.code, 2);
+  assert.ok(run.ids.includes('nothing_audited'));
+});
