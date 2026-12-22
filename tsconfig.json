@@ -13,5 +13,5 @@
     "useUnknownInCatchVariables": false,
     "skipLibCheck": true
   },
-  "include": ["src/**/*.mjs", "bin/**/*.mjs"]
+  "include": ["src/**/*.mjs", "bin/**/*.mjs", "scripts/**/*.mjs"]
 }
