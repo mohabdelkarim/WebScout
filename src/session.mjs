@@ -67,7 +67,6 @@ export function openSession(config) {
       const result = {
         url: config.url,
         startedAt,
-        outDir: config.outDir,
         robots,
         pages,
         findings: all,

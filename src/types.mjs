@@ -23,7 +23,6 @@
  * @typedef {object} AuditResult
  * @property {string} url
  * @property {string} startedAt
- * @property {string} [outDir]
  * @property {object} [robots]
  * @property {PageResult[]} [pages]
  * @property {Finding[]} [findings]

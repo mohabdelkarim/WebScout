@@ -111,6 +111,7 @@ export async function runAudit(input) {
   if (config.ignoreRobots) {
     console.warn('Warning: --ignore-robots is set. You are responsible for that choice.');
   }
+  // report.json is meant to be shared, so it holds no local paths.
   const robotsSummary = {
     ignored: config.ignoreRobots,
     disallows: robots.disallows,
