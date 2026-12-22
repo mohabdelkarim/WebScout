@@ -142,10 +142,10 @@ export async function runAudit(config) {
   const page = await context.newPage();
 
   try {
-    while (true) {
+    // Check the cap before taking a URL, so none is lost from the saved queue.
+    while (state.pages.length < queue.maxPages) {
       const url = queue.next();
       if (!url) break;
-      if (state.pages.length >= queue.maxPages) break;
 
       if (shouldSkipUrl(url, completedUrls, origin)) {
         console.log(`skip (done): ${url}`);
