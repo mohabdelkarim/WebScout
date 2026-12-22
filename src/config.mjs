@@ -18,6 +18,7 @@ const ALL_PAGES_CAP = 200;
  * @property {boolean} fast
  * @property {boolean} fresh
  * @property {boolean} resume
+ * @property {boolean} a11y
  */
 
 function takeValue(argv, i, flag, what) {
@@ -68,6 +69,7 @@ export function parseArgs(argv) {
     fast: false,
     fresh: false,
     resume: false,
+    a11y: true,
   };
   let explicitDelay = false;
   let noSitemap = false;
@@ -105,6 +107,7 @@ export function parseArgs(argv) {
       explicitDelay = true;
     } else if (a === '--no-smart') config.smart = false;
     else if (a === '--no-sitemap') noSitemap = true;
+    else if (a === '--no-a11y') config.a11y = false;
     else if (a === '--mobile') config.mobile = true;
     else if (a === '--i-own-this') config.iOwnThis = true;
     else if (a === '--ignore-robots') config.ignoreRobots = true;

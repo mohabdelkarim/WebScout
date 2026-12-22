@@ -45,7 +45,9 @@ export function groupFindings(findings) {
     const group = groups.get(key) || {
       id: f.id,
       severity: f.severity,
-      title: TITLES[/** @type {keyof typeof TITLES} */ (f.id)] || f.id,
+      title:
+        TITLES[/** @type {keyof typeof TITLES} */ (f.id)] ||
+        (f.id.startsWith('a11y_') ? `Accessibility: ${f.id.slice(5).replaceAll('-', ' ')}` : f.id),
       urls: [],
       items: [],
     };

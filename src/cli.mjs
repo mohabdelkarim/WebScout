@@ -34,6 +34,7 @@ Resume (long crawls):
 Other:
   --out <dir>          Output folder (default: ./reports/<host>)
   --mobile             Also capture a mobile viewport
+  --no-a11y            Skip the accessibility checks (axe-core)
   --i-own-this         Confirm you may audit this URL
   --ignore-robots      Ignore robots.txt Disallow (prints a warning)
   --delay-ms <n>       Pause between pages (default: 500)

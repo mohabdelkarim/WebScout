@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { capturePage } from './capture.mjs';
+import { checkAccessibility } from './checks/a11y.mjs';
 import { attachConsoleNetwork } from './checks/console_network.mjs';
 import { checkSeo } from './checks/seo.mjs';
 import { checkSoft404 } from './checks/soft_404.mjs';
@@ -34,9 +35,14 @@ export async function auditPage(page, url, { config, name, allowed }) {
       return { skipped: captured.finalUrl };
     }
 
-    const found = captured.blocked
-      ? [{ id: captured.blocked.kind, severity: 'P0', message: captured.blocked.reason }]
-      : [...checkSeo(captured), ...checkSoft404(captured), ...checkUx(captured), ...net.flush()];
+    let found;
+    if (captured.blocked) {
+      found = [{ id: captured.blocked.kind, severity: 'P0', message: captured.blocked.reason }];
+    } else {
+      // Flush first, so axe itself cannot add errors to the page's report.
+      found = [...checkSeo(captured), ...checkSoft404(captured), ...checkUx(captured), ...net.flush()];
+      if (config.a11y) found.push(...(await checkAccessibility(page)));
+    }
 
     return { captured, findings: found.map((f) => ({ ...f, url })) };
   } finally {

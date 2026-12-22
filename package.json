@@ -37,6 +37,7 @@
   },
   "homepage": "https://github.com/mohabdelkarim/WebScout#readme",
   "dependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "playwright": "^1.65.2"
   },
   "devDependencies": {
