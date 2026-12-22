@@ -26,9 +26,10 @@ Smart crawl (default on when multi-page):
   --no-sitemap         Do not seed from sitemap.xml
 
 Resume (long crawls):
-  Re-run with the same --out to continue after an interrupt (auto when index.json exists).
-  --fresh              Delete prior pages and reports in --out, then crawl from scratch
-  --resume             Same as auto-resume (useful if you want it explicit)
+  An interrupted run continues when you re-run with the same --out.
+  A finished run is replaced by a new one.
+  --fresh              Discard the previous run in --out, even if interrupted
+  --resume             Continue a finished run, e.g. to extend it with a larger --pages
 
 Other:
   --out <dir>          Output folder (default: ./reports/<host>)

@@ -60,18 +60,51 @@ export function hasCheckpoint(outDir) {
   return fs.existsSync(path.join(outDir, 'index.json'));
 }
 
+const OUTPUT_FILES = ['index.json', 'state.json', 'report.json', 'report.md', 'report.html'];
+
+function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
 /**
+ * Remove what a previous run wrote. Only files listed in its own index are
+ * deleted, so anything else in the folder is left alone.
  * @param {string} outDir
  */
 export function wipeOutDirForFresh(outDir) {
-  const pagesDir = path.join(outDir, 'pages');
-  if (fs.existsSync(pagesDir)) {
-    fs.rmSync(pagesDir, { recursive: true, force: true });
+  const pages = readJson(path.join(outDir, 'index.json'));
+  for (const page of Array.isArray(pages) ? pages : []) {
+    for (const file of page.files || []) {
+      fs.rmSync(path.join(outDir, 'pages', path.basename(file)), { force: true });
+    }
   }
-  for (const name of ['index.json', 'report.json', 'report.md']) {
-    const p = path.join(outDir, name);
-    if (fs.existsSync(p)) fs.unlinkSync(p);
+  for (const name of OUTPUT_FILES) {
+    fs.rmSync(path.join(outDir, name), { force: true });
   }
+}
+
+/**
+ * Decide what to do with whatever is already in the output folder.
+ * A finished audit is replaced; an interrupted one is continued.
+ * @param {{ outDir: string, url: string, fresh?: boolean, resume?: boolean }} config
+ * @returns {'none'|'fresh'|'resume'}
+ */
+export function planRun(config) {
+  if (!hasCheckpoint(config.outDir)) return 'none';
+  if (config.fresh) return 'fresh';
+
+  const report = readJson(path.join(config.outDir, 'report.json'));
+  if (report?.url && new URL(report.url).origin !== new URL(config.url).origin) {
+    throw new Error(
+      `${config.outDir} holds an audit of ${report.url}. Use another --out, or --fresh to replace it.`,
+    );
+  }
+  if (config.resume) return 'resume';
+  return report && !report.incomplete ? 'fresh' : 'resume';
 }
 
 /**

@@ -18,9 +18,9 @@ import { attachConsoleNetwork } from './checks/console_network.mjs';
 import { writeReports, exitCodeFor } from './report.mjs';
 import {
   buildCompletedUrlSet,
-  hasCheckpoint,
   loadCheckpoint,
   nextPageSerial,
+  planRun,
   shouldSkipUrl,
   wipeOutDirForFresh,
 } from './resume.mjs';
@@ -55,23 +55,23 @@ export async function runAudit(config) {
   assertConsent(config);
 
   const origin = new URL(config.url).origin;
-  const checkpointPresent = hasCheckpoint(config.outDir);
+  const plan = planRun(config);
 
-  if (config.fresh && checkpointPresent) {
+  if (plan === 'fresh') {
     wipeOutDirForFresh(config.outDir);
-    console.log(`--fresh: cleared previous output in ${config.outDir}`);
+    console.log(`Replacing the previous audit in ${config.outDir}`);
   }
 
-  const resuming = !config.fresh && checkpointPresent;
+  const resuming = plan === 'resume';
   if (resuming) {
     const captured = buildCompletedUrlSet(
       loadCheckpoint(config.outDir, origin)?.pages || [],
       origin,
     ).size;
     console.log(
-      `Resuming prior crawl in ${config.outDir} (${captured} page(s) already captured). Same --out continues; use --fresh to wipe.`,
+      `Resuming the interrupted crawl in ${config.outDir} (${captured} page(s) already captured). Use --fresh to start over.`,
     );
-  } else if (config.resume && !checkpointPresent) {
+  } else if (config.resume && plan === 'none') {
     console.log('No prior index.json in --out; starting a new crawl.');
   }
 
