@@ -116,6 +116,12 @@ npm run lint
 npm run typecheck   # checks the JSDoc types
 ```
 
+## Automation
+
+- **health** (weekdays): runs the tests and audits public practice sites; [docs/health.md](docs/health.md) changes only when the results do.
+- **upgrade engines** (weekly): moves to the newest Playwright and axe-core if every check passes.
+- **security** (weekly and on every change): `npm audit` and CodeQL.
+
 ## License
 
 MIT

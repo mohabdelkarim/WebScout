@@ -7,6 +7,7 @@
 - Accessibility checks with axe-core (`--no-a11y` to skip).
 - Findings grouped by problem instead of repeated per page.
 - Lint and type-check in CI.
+- Scheduled health check, engine upgrades and security scans.
 
 ### Fixed
 - Capture no longer clicks arbitrary "Accept", "Skip" or "Close" buttons.
