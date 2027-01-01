@@ -6,42 +6,26 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: repo-writes
   cancel-in-progress: false
 
 jobs:
-  # Never push as github-actions[bot]: without the owner's token, nothing runs.
-  gate:
-    runs-on: ubuntu-latest
-    permissions: {}
-    outputs:
-      ok: ${{ steps.check.outputs.ok }}
-    steps:
-      - id: check
-        env:
-          TOKEN: ${{ secrets.PUSH_TOKEN }}
-          OWNER: ${{ github.repository_owner }}
-        run: |
-          if [ "$OWNER" = "mohabdelkarim" ] && [ -z "$TOKEN" ]; then
-            echo "::warning::Paused. Add the PUSH_TOKEN secret, so that pushes are not made by github-actions[bot]."
-            echo "ok=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ok=true" >> "$GITHUB_OUTPUT"
-          fi
-
   health:
-    needs: gate
-    if: needs.gate.outputs.ok == 'true'
+    if: github.repository == 'mohabdelkarim/WebScout' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          token: ${{ secrets.PUSH_TOKEN || github.token }}
-      - uses: actions/setup-node@v4
+          persist-credentials: false
+      - name: Verify publishing identity
+        env:
+          GH_TOKEN: ${{ secrets.PUSH_TOKEN }}
+        run: bash .github/owner-git.sh
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -50,11 +34,12 @@ jobs:
       - run: npm test
       - run: node scripts/health.mjs
       - name: Commit if the results changed
+        env:
+          GH_TOKEN: ${{ secrets.PUSH_TOKEN }}
         run: |
-          git config user.name "MOHAbdelkarim"
-          git config user.email "mohaabdelkarim2@gmail.com"
+          source .github/owner-git.sh
           git add docs/health.md
           git diff --cached --quiet && exit 0
           git commit -m "docs(health): record new audit results"
           git pull --rebase
-          git push
+          git push origin HEAD:main

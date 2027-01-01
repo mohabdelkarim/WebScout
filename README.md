@@ -134,3 +134,9 @@ npm run typecheck
 ---
 
 [Legal notes](docs/LEGAL.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
+
+## Scheduled publishing
+
+Scheduled Git writes require the repository secret `PUSH_TOKEN`. The workflow checks the account, primary verified email, remote and branch before publishing through the GitHub CLI. A missing or mismatched credential stops publication. Checkout credentials are never reused for pushes.
+
+For a fork, review the repository and owner checks in the workflow and `.github/owner-git.sh` before enabling scheduled writes. Use a token limited to the intended repository with Contents read/write and Email addresses read. Grant issue or pull request permissions only if you use those features.
