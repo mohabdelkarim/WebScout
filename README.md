@@ -32,6 +32,10 @@ node bin/webscout.mjs audit https://yoursite.com --i-own-this --pages 20
 
 It is saved in `reports/yoursite.com/report.html`. Double-click it.
 
+## Quick tour
+
+Open the [sample report](docs/health.md) and pick a finding. After installation, run `node bin/webscout.mjs audit https://your-site.example --i-own-this --pages 5` with your own URL.
+
 ## What the report looks like
 
 A real audit of [books.toscrape.com](https://books.toscrape.com), a public practice shop:
