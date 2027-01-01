@@ -2,7 +2,7 @@
 
 What WebScout currently finds on public practice sites. Updated automatically when it changes.
 
-Engines: playwright 1.65.2, axe-core 4.14.1
+Engines: playwright 1.66.1, axe-core 4.14.1
 
 ## https://example.com/
 
