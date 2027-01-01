@@ -48,6 +48,6 @@ jobs:
           source .github/owner-git.sh
           versions=$(node -p "const v=n=>require('./node_modules/'+n+'/package.json').version; 'playwright '+v('playwright')+', axe-core '+v('axe-core')")
           git add -- package.json package-lock.json
-          git commit -m "chore(deps): upgrade to $versions"
+          git commit -m "Upgrade to $versions"
           git pull --rebase
           git push origin HEAD:main

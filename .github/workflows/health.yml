@@ -40,6 +40,6 @@ jobs:
           source .github/owner-git.sh
           git add docs/health.md
           git diff --cached --quiet && exit 0
-          git commit -m "docs(health): record new audit results"
+          git commit -m "Update the site audit results"
           git pull --rebase
           git push origin HEAD:main

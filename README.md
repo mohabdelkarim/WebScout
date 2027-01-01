@@ -34,7 +34,7 @@ It is saved in `reports/yoursite.com/report.html`. Double-click it.
 
 ## Quick tour
 
-Open the [sample report](docs/health.md) and pick a finding. After installation, run `node bin/webscout.mjs audit https://your-site.example --i-own-this --pages 5` with your own URL.
+Open the [sample report](examples/sample_report.md) and pick a finding. After installation, run `node bin/webscout.mjs audit https://your-site.example --i-own-this --pages 5` with your own URL.
 
 ## What the report looks like
 
@@ -139,8 +139,8 @@ npm run typecheck
 
 [Legal notes](docs/LEGAL.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 
-## Scheduled publishing
+## Scheduled runs
 
-Scheduled Git writes require the repository secret `PUSH_TOKEN`. The workflow checks the account, primary verified email, remote and branch before publishing through the GitHub CLI. A missing or mismatched credential stops publication. Checkout credentials are never reused for pushes.
+The scheduled workflows run only in this repository. They commit under my account with a `PUSH_TOKEN` secret, and nothing is pushed if the token is missing or belongs to someone else.
 
-For a fork, review the repository and owner checks in the workflow and `.github/owner-git.sh` before enabling scheduled writes. Use a token limited to the intended repository with Contents read/write and Email addresses read. Grant issue or pull request permissions only if you use those features.
+To use them in a fork, put your own repository, login and name in the `if:` lines of the workflows and in `.github/owner-git.sh`. Then add a `PUSH_TOKEN` that can write to the repository and read your email addresses.
